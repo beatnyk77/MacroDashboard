@@ -19,6 +19,7 @@
     "lint": "eslint src --max-warnings 0",
     "ci-guards": "node scripts/ci-guards.mjs",
     "ingest:energy": "bash scripts/invoke-energy-ingestions.sh",
+    "deploy:pages": "CI=true wrangler pages deploy dist --project-name graphiquestor --branch main",
     "deploy:china-debt": "bash scripts/deploy-china-debt.sh",
     "deploy:migrations": "bash scripts/deploy-db-migrations.sh",
     "deploy:invoicing-fx": "bash scripts/deploy-invoicing-fx.sh",
