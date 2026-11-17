@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-15T19:43:41.470Z",
+  "generatedAt": "2026-11-17T14:46:37.414Z",
   "source": "vw_latest_metrics",
   "available": true,
   "reason": null,
@@ -16,9 +16,9 @@
     {
       "metricId": "RRP_BALANCE_BN",
       "label": "ON RRP",
-      "value": 0.325,
-      "display": "0.33B",
-      "asOf": "2026-11-13",
+      "value": 0.182,
+      "display": "0.18B",
+      "asOf": "2026-11-16",
       "staleness": null,
       "unit": null
     },
@@ -34,45 +34,45 @@
     {
       "metricId": "GOLD_PRICE_USD",
       "label": "Gold",
-      "value": 3887.600098,
-      "display": "$3,888",
-      "asOf": "2026-11-13",
+      "value": 3873.699951,
+      "display": "$3,874",
+      "asOf": "2026-11-16",
       "staleness": null,
       "unit": null
     },
     {
       "metricId": "DXY_INDEX",
       "label": "DXY",
-      "value": 103.411003,
-      "display": "103.41",
-      "asOf": "2026-11-13",
+      "value": 103.518997,
+      "display": "103.52",
+      "asOf": "2026-11-16",
       "staleness": null,
       "unit": null
     },
     {
       "metricId": "UST_10Y_YIELD",
       "label": "UST 10Y",
-      "value": 5.154,
-      "display": "5.15",
-      "asOf": "2026-11-13",
+      "value": 5.121,
+      "display": "5.12",
+      "asOf": "2026-11-16",
       "staleness": null,
       "unit": null
     },
     {
       "metricId": "VIX_INDEX",
       "label": "VIX",
-      "value": 19.299999,
-      "display": "19.30",
-      "asOf": "2026-11-13",
+      "value": 22.91,
+      "display": "22.91",
+      "asOf": "2026-11-16",
       "staleness": null,
       "unit": null
     },
     {
       "metricId": "BRENT_CRUDE_PRICE",
       "label": "Brent",
-      "value": 95.84,
-      "display": "$95.8",
-      "asOf": "2026-11-13",
+      "value": 91.77,
+      "display": "$91.8",
+      "asOf": "2026-11-17",
       "staleness": null,
       "unit": null
     }

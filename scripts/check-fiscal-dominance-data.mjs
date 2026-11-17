@@ -5,7 +5,7 @@ const client = new Client({
   port: 5432,
   database: 'postgres',
   user: 'postgres',
-  password: '3207f00b0572ddfabc437133df5853b1525b3e7bdfe77d63487803d78590cb05',
+  password: process.env.SUPABASE_DB_PASSWORD || process.env.PGPASSWORD,
   ssl: { rejectUnauthorized: false }
 });
 

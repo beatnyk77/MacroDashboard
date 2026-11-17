@@ -13,8 +13,8 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     let format = url.searchParams.get('format') || 'json';
     format = format.toLowerCase();
 
-    if (!slug) {
-        return new Response(JSON.stringify({ error: 'Metric slug is required' }), {
+    if (!slug || !/^[a-zA-Z0-9_-]+$/.test(slug)) {
+        return new Response(JSON.stringify({ error: 'Valid alphanumeric metric slug is required' }), {
             status: 400,
             headers: { 'Content-Type': 'application/json' },
         });

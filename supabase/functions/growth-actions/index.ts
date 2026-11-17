@@ -249,11 +249,17 @@ async function handleScoutLead(
   }
 
   // Optional: email playbook link (best-effort)
-  const playbookUrl = path
-    ? path.startsWith("http")
-      ? path
-      : `${BASE_URL}${path.startsWith("/") ? "" : "/"}${path}`
-    : `${BASE_URL}/trade`;
+  // Validate path to prevent open redirect / phishing injection
+  let safePath = "/trade";
+  if (path) {
+    // Only permit safe relative paths (e.g. /trade/080132 or /trade)
+    if (/^\/[a-zA-Z0-9_\-\/]+$/.test(path) && !path.startsWith("//")) {
+      safePath = path;
+    } else {
+      return json({ error: "Invalid playbook path" }, 400);
+    }
+  }
+  const playbookUrl = `${BASE_URL}${safePath}`;
 
   try {
     await sendResend({

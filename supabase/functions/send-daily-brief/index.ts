@@ -4,8 +4,22 @@ import { createClient } from "@supabase/supabase-js";
 const corsHeaders = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers":
-        "authorization, x-client-info, apikey, content-type",
+        "authorization, x-client-info, apikey, content-type, x-cron-secret",
 };
+
+function isAuthorized(req: Request): boolean {
+    const cronSecret = req.headers.get("x-cron-secret");
+    const expectedSecret = Deno.env.get("CRON_SECRET");
+    if (expectedSecret && cronSecret && cronSecret === expectedSecret) {
+        return true;
+    }
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (serviceRoleKey && authHeader === `Bearer ${serviceRoleKey}`) {
+        return true;
+    }
+    return false;
+}
 
 /**
  * send-daily-brief
@@ -95,6 +109,13 @@ function buildHtml(brief: DailyBrief, manageToken: string): string {
 Deno.serve(async (req: Request) => {
     if (req.method === "OPTIONS") {
         return new Response("ok", { headers: corsHeaders });
+    }
+
+    if (!isAuthorized(req)) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+            status: 401,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
     }
 
     try {

@@ -1,7 +1,11 @@
 import fs from 'fs';
 import https from 'https';
 
-const token = 'sbp_3d20e0f87ca734184e687a78a6c967b9ee5b4bb3';
+const token = process.env.SUPABASE_ACCESS_TOKEN;
+if (!token) {
+  console.error("Error: SUPABASE_ACCESS_TOKEN environment variable is required.");
+  process.exit(1);
+}
 const projectRef = 'debdriyzfcwvgrhzzzre';
 const sqlPath = './supabase/migrations/20260409000030_finalize_monetization_metrics.sql';
 

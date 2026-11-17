@@ -143,6 +143,7 @@ android/local.properties
 .superpowers/
 .vercel
 .env*
+scratch/
 
 # Python
 .venv/

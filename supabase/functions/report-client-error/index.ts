@@ -54,6 +54,23 @@ Deno.serve(async (req: Request) => {
 
     const errorHash = hashKey([message, body.boundary, body.route]);
 
+    // Throttle identical errors to prevent table flooding in crash loops or floods
+    const oneMinAgo = new Date(Date.now() - 60_000).toISOString();
+    const { data: recent } = await supabase
+      .from('client_error_reports')
+      .select('id')
+      .eq('error_hash', errorHash)
+      .gte('reported_at', oneMinAgo)
+      .limit(1)
+      .maybeSingle();
+
+    if (recent) {
+      return new Response(JSON.stringify({ ok: true, throttled: true }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     const { error } = await supabase.from('client_error_reports').insert({
       error_hash: errorHash,
       message,

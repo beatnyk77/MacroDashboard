@@ -28,7 +28,13 @@ app = FastAPI(
 # CORS configuration for local Vite development and production origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "https://graphiquestor.com",
+        "https://www.graphiquestor.com",
+        "http://localhost:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:5173",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

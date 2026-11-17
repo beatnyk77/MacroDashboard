@@ -21,12 +21,20 @@ Deno.serve(async (req: Request) => {
   try {
     const { question, pageId: _pageId, docScope, history } = await req.json();
 
-    if (!question || typeof question !== 'string' || !question.trim()) {
-      return new Response(JSON.stringify({ error: 'Question is required' }), {
+    if (!question || typeof question !== 'string' || !question.trim() || question.length > 500) {
+      return new Response(JSON.stringify({ error: 'Valid question under 500 characters is required' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
+
+    // Sanitize and limit history array
+    const sanitizedHistory = Array.isArray(history)
+      ? history
+          .slice(-4)
+          .filter(h => h && (h.role === 'user' || h.role === 'assistant') && typeof h.content === 'string')
+          .map(h => ({ role: h.role, content: String(h.content).slice(0, 1000) }))
+      : [];
 
     const relevantDocs = findRelevantDocs(question, docScope);
     const citations = relevantDocs.map(d => ({
@@ -72,8 +80,8 @@ Guidelines:
 
             const messages = [
               { role: 'system', content: systemPrompt },
-              ...(Array.isArray(history) ? history.slice(-4) : []),
-              { role: 'user', content: question },
+              ...sanitizedHistory,
+              { role: 'user', content: question.trim() },
             ];
 
             const response = await fetch(`${OPENAI_BASE_URL}/chat/completions`, {

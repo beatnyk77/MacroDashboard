@@ -47,16 +47,17 @@ Deno.serve(async (req: Request) => {
     }
 
     try {
-        const { email, token } = await req.json() as { email: string; token: string };
+        const body = (await req.json()) as { email?: string; token?: string };
+        const email = body.email?.trim().toLowerCase();
 
-        if (!email || !token) {
-            return new Response(JSON.stringify({ error: "email and token are required." }), {
+        if (!email) {
+            return new Response(JSON.stringify({ error: "email is required." }), {
                 status: 400,
                 headers: { ...corsHeaders, "Content-Type": "application/json" },
             });
         }
 
-        // Verify the subscriber row exists (prevents token fishing from outside sources).
+        // Verify the subscriber row exists (using server-side stored confirm_token).
         const supabase = createClient(
             Deno.env.get("SUPABASE_URL") ?? "",
             Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
@@ -64,12 +65,11 @@ Deno.serve(async (req: Request) => {
 
         const { data: subscriber } = await supabase
             .from("subscribers")
-            .select("id, status")
-            .eq("email", email.trim().toLowerCase())
-            .eq("confirm_token", token)
+            .select("id, status, confirm_token")
+            .eq("email", email)
             .maybeSingle();
 
-        if (!subscriber) {
+        if (!subscriber || !subscriber.confirm_token) {
             // Don't leak whether the email exists.
             return new Response(JSON.stringify({ ok: true }), {
                 headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -91,7 +91,8 @@ Deno.serve(async (req: Request) => {
             });
         }
 
-        const confirmUrl = `${SITE_URL}/subscribe/confirm/?token=${encodeURIComponent(token)}`;
+        const effectiveToken = subscriber.confirm_token;
+        const confirmUrl = `${SITE_URL}/subscribe/confirm/?token=${encodeURIComponent(effectiveToken)}`;
         const html = buildHtml(confirmUrl);
 
         const res = await fetch("https://api.resend.com/emails", {
