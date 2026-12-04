@@ -26,3 +26,31 @@ export function summarizeSources(outcomes: SourceOutcome[]): { counts: Record<st
   }
   return { counts, empty, total };
 }
+
+/**
+ * Bank of England total assets, Table B1.1.3 (consolidated balance sheet), GBP millions.
+ * Quarterly with a five-quarter publication lag. The weekly Bank Return series ended in 2014
+ * and FRED BOESITL no longer exists.
+ */
+export const BOE_TOTAL_ASSETS_SERIES = 'RPQB75A';
+
+export function boeCsvUrl(series: string, from = '01/Jan/2020'): string {
+  return `https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=${from}&Dateto=now&SeriesCodes=${series}&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N`;
+}
+
+const MONTHS: Record<string, string> = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' };
+
+/** Parse the IADB CSV ("DATE,CODE" then "31 Mar 2025,861868") into ISO dates. HTML error pages yield []. */
+export function parseBoeCsv(text: string, series: string): { date: string; value: number }[] {
+  const lines = text.trim().split(/\r?\n/);
+  if (!lines[0] || !lines[0].startsWith('DATE') || !lines[0].includes(series)) return [];
+  const out: { date: string; value: number }[] = [];
+  for (const line of lines.slice(1)) {
+    const [d, v] = line.split(',');
+    const m = /^(\d{1,2}) (\w{3}) (\d{4})$/.exec((d ?? '').trim());
+    const value = parseFloat(v);
+    if (!m || !MONTHS[m[2]] || !Number.isFinite(value)) continue;
+    out.push({ date: `${m[3]}-${MONTHS[m[2]]}-${m[1].padStart(2, '0')}`, value });
+  }
+  return out;
+}
