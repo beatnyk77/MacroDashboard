@@ -95,7 +95,7 @@ async function syncIndiaCreditCycle(supabase: any): Promise<number> {
 serveIngest('ingest-india-macro', async (req: Request): Promise<IngestResult> => {
   const supabase = createClient(
     Deno.env.get('SUPABASE_URL') ?? '',
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+    (Deno.env.get('SB_SECRET_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) ?? '',
   );
   const fredKey = Deno.env.get('FRED_API_KEY') ?? '';
 

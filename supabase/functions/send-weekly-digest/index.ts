@@ -14,7 +14,7 @@ function isAuthorized(req: Request): boolean {
         return true;
     }
     const authHeader = req.headers.get("Authorization") ?? "";
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const serviceRoleKey = (Deno.env.get("SB_SECRET_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? "";
     if (serviceRoleKey && authHeader === `Bearer ${serviceRoleKey}`) {
         return true;
     }
@@ -97,7 +97,7 @@ Deno.serve(async (req: Request) => {
     try {
         const supabase = createClient(
             Deno.env.get("SUPABASE_URL") ?? "",
-            Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+            (Deno.env.get("SB_SECRET_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? ""
         );
 
         // 1. Latest weekly digest edition.

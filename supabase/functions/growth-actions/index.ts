@@ -32,7 +32,7 @@ function isServiceOrCron(req: Request): boolean {
   const expected = Deno.env.get("CRON_SECRET");
   if (expected && cron && cron === expected) return true;
   const auth = req.headers.get("Authorization") ?? "";
-  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const service = (Deno.env.get("SB_SECRET_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? "";
   if (service && auth === `Bearer ${service}`) return true;
   return false;
 }
@@ -299,7 +299,7 @@ Deno.serve(async (req: Request) => {
   try {
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      (Deno.env.get("SB_SECRET_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? "",
     );
 
     let body: Record<string, unknown> = {};

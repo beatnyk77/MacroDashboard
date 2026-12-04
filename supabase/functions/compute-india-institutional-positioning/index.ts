@@ -151,4 +151,4 @@ export async function computeIndiaPositioning(supabase: ReturnType<typeof create
   return { ok: true, counts: { upserted: 1 }, meta: { as_of_date: snapshot.asOf, regime: snapshot.regime, confidence: snapshot.confidence, accepted_daily_observations: points.length } };
 }
 
-serveIngest('compute-india-institutional-positioning', async () => computeIndiaPositioning(createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')), { timeoutMs: 20 * 60 * 1000, retries: 2 });
+serveIngest('compute-india-institutional-positioning', async () => computeIndiaPositioning(createClient(Deno.env.get('SUPABASE_URL') ?? '', (Deno.env.get('SB_SECRET_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) ?? '')), { timeoutMs: 20 * 60 * 1000, retries: 2 });

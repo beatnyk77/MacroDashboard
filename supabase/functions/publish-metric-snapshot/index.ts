@@ -522,7 +522,7 @@ async function handlePublishMetricSnapshot(req: Request): Promise<IngestResult> 
   const deno = (globalThis as { Deno?: { env: { get(key: string): string | undefined } } }).Deno;
   const supabase = createClient(
     deno?.env.get('SUPABASE_URL') ?? '',
-    deno?.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+    (deno?.env.get('SB_SECRET_KEY') || deno?.env.get('SUPABASE_SERVICE_ROLE_KEY')) ?? '',
   );
   const result = await publishMetricSnapshot(body, createPublicationRepository(supabase));
   return {

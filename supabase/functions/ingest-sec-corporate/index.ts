@@ -300,7 +300,7 @@ async function ingestAll(supabase: SupabaseClient, request?: Request): Promise<I
 serveIngest('ingest-sec-corporate', async (request): Promise<IngestResult> => {
   const supabase = createClient(
     Deno.env.get('SUPABASE_URL') ?? '',
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+    (Deno.env.get('SB_SECRET_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) ?? '',
   );
   return ingestAll(supabase, request);
 }, { timeoutMs: 25 * 60 * 1000, retries: 3 });

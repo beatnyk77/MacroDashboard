@@ -103,7 +103,7 @@ async function doIngestMarketPulse(supabase: any, avApiKey: string) {
  */
 serveIngest('ingest-market-pulse', async (_req: Request): Promise<IngestResult> => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    const supabaseKey = (Deno.env.get('SB_SECRET_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) ?? ''
     const avApiKey = Deno.env.get('ALPHAVANTAGE_API_KEY') ?? ''
     const supabase = createClient(supabaseUrl, supabaseKey)
 

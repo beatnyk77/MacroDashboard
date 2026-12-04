@@ -51,4 +51,4 @@ export async function ingestIndiaInstitutionalMarket(supabase: ReturnType<typeof
   return { ok: true, counts: { upserted: observations.length }, meta: { as_of_date: date, advances, declines } };
 }
 
-serveIngest('ingest-india-institutional-market', async () => ingestIndiaInstitutionalMarket(createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')), { timeoutMs: 20 * 60 * 1000, retries: 3 });
+serveIngest('ingest-india-institutional-market', async () => ingestIndiaInstitutionalMarket(createClient(Deno.env.get('SUPABASE_URL') ?? '', (Deno.env.get('SB_SECRET_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) ?? '')), { timeoutMs: 20 * 60 * 1000, retries: 3 });

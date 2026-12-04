@@ -101,7 +101,7 @@ serveIngest('check-fomc-minutes', async (req: Request): Promise<IngestResult> =>
 
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
-  const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  const supabaseKey = (Deno.env.get('SB_SECRET_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) ?? '';
   const openrouterKey = Deno.env.get('OPENROUTER_API_KEY') ?? '';
   const aimlapiKey = Deno.env.get('AIMLAPI_KEY') ?? '';
 

@@ -60,5 +60,5 @@ serveIngest('ingest-india-sector-positioning', async (req) => {
   const reportPeriodEnd = requestedDate || discovered?.reportPeriodEnd || '';
   const sourceUrl = requestedUrl || discovered?.sourceUrl || '';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(reportPeriodEnd) || !sourceUrl) throw new Error('A valid NSDL report period and source URL are required');
-  return ingestIndiaSectorPositioning(createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''), reportPeriodEnd, sourceUrl);
+  return ingestIndiaSectorPositioning(createClient(Deno.env.get('SUPABASE_URL') ?? '', (Deno.env.get('SB_SECRET_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) ?? ''), reportPeriodEnd, sourceUrl);
 }, { timeoutMs: 20 * 60 * 1000, retries: 3 });

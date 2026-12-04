@@ -388,3 +388,119 @@ verify_jwt = false
 
 [functions.generate-weekly-regime-digest]
 verify_jwt = false
+
+# --- New Supabase API keys (publishable/secret) are not JWTs, so the gateway JWT check
+# must be off for every function. Callers: pg_cron (Bearer vault SERVICE_ROLE_KEY) and the site
+# (publishable key). Per-function auth is enforced inside the function where it matters
+# (CRON_SECRET / service key compare). See docs/supabase-key-migration.md.
+
+[functions.check-data-health]
+verify_jwt = false
+
+[functions.check-fomc-minutes]
+verify_jwt = false
+
+[functions.compute-corporate-signals]
+verify_jwt = false
+
+[functions.compute-daily-macro-signal]
+verify_jwt = false
+
+[functions.compute-financial-conditions]
+verify_jwt = false
+
+[functions.compute-india-institutional-positioning]
+verify_jwt = false
+
+[functions.generate-monthly-regime-digest]
+verify_jwt = false
+
+[functions.generate-morning-brief]
+verify_jwt = false
+
+[functions.generate-share-card]
+verify_jwt = false
+
+[functions.get-newsletter-data]
+verify_jwt = false
+
+[functions.growth-actions]
+verify_jwt = false
+
+[functions.gsc-sync]
+verify_jwt = false
+
+[functions.ingest-central-banks]
+verify_jwt = false
+
+[functions.ingest-china-pulse]
+verify_jwt = false
+
+[functions.ingest-eia-weekly]
+verify_jwt = false
+
+[functions.ingest-energy-oil]
+verify_jwt = false
+
+[functions.ingest-fred]
+verify_jwt = false
+
+[functions.ingest-global-macro]
+verify_jwt = false
+
+[functions.ingest-gov-financial-position]
+verify_jwt = false
+
+[functions.ingest-imf-macro]
+verify_jwt = false
+
+[functions.ingest-india-institutional-flows]
+verify_jwt = false
+
+[functions.ingest-india-institutional-market]
+verify_jwt = false
+
+[functions.ingest-india-macro]
+verify_jwt = false
+
+[functions.ingest-india-sector-positioning]
+verify_jwt = false
+
+[functions.ingest-market-pulse]
+verify_jwt = false
+
+[functions.ingest-precious-metals]
+verify_jwt = false
+
+[functions.ingest-sec-corporate]
+verify_jwt = false
+
+[functions.ingest-us-macro]
+verify_jwt = false
+
+[functions.ingest-us-macro-fiscal]
+verify_jwt = false
+
+[functions.mobile-bootstrap]
+verify_jwt = false
+
+[functions.publish-metric-snapshot]
+verify_jwt = false
+
+[functions.rag-faq]
+verify_jwt = false
+
+[functions.report-client-error]
+verify_jwt = false
+
+[functions.send-confirm-email]
+verify_jwt = false
+
+[functions.send-daily-brief]
+verify_jwt = false
+
+[functions.send-weekly-digest]
+verify_jwt = false
+
+[functions.trigger-site-rebuild]
+verify_jwt = false

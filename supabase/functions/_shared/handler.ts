@@ -94,7 +94,7 @@ export function serveIngest(
     // ── 3. Bootstrap Supabase client + log start ─────────────────────────────
     const supabase = createClient(
       deno.env.get('SUPABASE_URL') ?? '',
-      deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      (deno.env.get('SB_SECRET_KEY') || deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) ?? '',
     );
 
     const logId = await logIngestionStart(supabase, name);
@@ -163,7 +163,7 @@ export function serveIngest(
 // serveIngest('<function-name>', async (_req: Request): Promise<IngestResult> => {
 //   const supabase = createClient(
 //     Deno.env.get('SUPABASE_URL') ?? '',
-//     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+//     (Deno.env.get('SB_SECRET_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) ?? '',
 //   );
 //   return doIngest(supabase);
 // }, { timeoutMs: 45 * 60 * 1000, retries: 3 });

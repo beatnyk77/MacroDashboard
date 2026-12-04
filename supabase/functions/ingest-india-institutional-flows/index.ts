@@ -201,7 +201,7 @@ serveIngest('ingest-india-institutional-flows', async (req) => {
   const url = new URL(req.url);
   const limitParam = url.searchParams.get('limit');
   return await ingestIndiaInstitutionalFlows(
-    createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''),
+    createClient(Deno.env.get('SUPABASE_URL') ?? '', (Deno.env.get('SB_SECRET_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) ?? ''),
     {
       backfill: url.searchParams.get('backfill') === 'true',
       limit: limitParam ? parseInt(limitParam, 10) : 10,

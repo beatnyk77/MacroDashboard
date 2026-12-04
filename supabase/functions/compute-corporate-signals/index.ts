@@ -448,7 +448,7 @@ export async function computeSignalsForIssuer(issuerId: string, supabase: Supaba
 serveIngest('compute-corporate-signals', async (): Promise<IngestResult> => {
   const supabase = createClient(
     Deno.env.get('SUPABASE_URL') ?? '',
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+    (Deno.env.get('SB_SECRET_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) ?? '',
   );
   const { data: issuers, error } = await supabase.from('sec_corporate_issuers').select('id').eq('is_active', true);
   if (error) throw error;
