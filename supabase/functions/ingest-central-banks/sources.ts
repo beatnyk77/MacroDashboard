@@ -54,3 +54,22 @@ export function parseBoeCsv(text: string, series: string): { date: string; value
   }
   return out;
 }
+
+/** China M2 level, monthly, 100 million CNY (PBoC figures republished by chinadata.live). */
+export const CHINA_M2_URL = 'https://chinadata.live/api/v2/data/china-m2-money-supply';
+
+/** Year-on-year growth % for the latest month, from [{date:'2026-10', value:'3590550.61'}, ...]. */
+export function m2YoyFromSeries(rows: { date: string; value: string }[]): { value: number; date: string } | null {
+  const byMonth = new Map<string, number>();
+  for (const r of rows) {
+    const v = parseFloat(r.value);
+    if (/^\d{4}-\d{2}$/.test(r.date ?? '') && Number.isFinite(v)) byMonth.set(r.date, v);
+  }
+  const latest = [...byMonth.keys()].sort().pop();
+  if (!latest) return null;
+  const prev = `${Number(latest.slice(0, 4)) - 1}${latest.slice(4)}`;
+  const cur = byMonth.get(latest)!;
+  const old = byMonth.get(prev);
+  if (!old) return null;
+  return { value: Math.round((cur / old - 1) * 10000) / 100, date: `${latest}-01` };
+}

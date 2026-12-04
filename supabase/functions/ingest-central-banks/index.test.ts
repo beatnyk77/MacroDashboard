@@ -69,3 +69,17 @@ describe('BoE IADB parsing', () => {
         expect(parseBoeCsv('DATE,OTHER\n31 Mar 2025,1\n', 'RPQB75A')).toEqual([]);
     });
 });
+
+import { m2YoyFromSeries } from './sources.ts';
+describe('China M2 growth', () => {
+    it('computes year-on-year from monthly levels', () => {
+        expect(m2YoyFromSeries([
+            { date: '2025-10', value: '3300000' },
+            { date: '2026-10', value: '3590550.61' },
+        ])).toEqual({ value: 8.8, date: '2026-10-01' });
+    });
+    it('returns null without a year-ago point', () => {
+        expect(m2YoyFromSeries([{ date: '2026-10', value: '1' }])).toBeNull();
+        expect(m2YoyFromSeries([])).toBeNull();
+    });
+});

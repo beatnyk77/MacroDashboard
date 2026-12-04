@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, no-inner-declarations */
 import { createClient } from '@supabase/supabase-js';
 import { serveIngest, IngestResult } from '../_shared/handler.ts';
-import { REER_SERIES, summarizeSources, SourceOutcome, BOE_TOTAL_ASSETS_SERIES, boeCsvUrl, parseBoeCsv } from './sources.ts';
+import { REER_SERIES, summarizeSources, SourceOutcome, BOE_TOTAL_ASSETS_SERIES, boeCsvUrl, parseBoeCsv, CHINA_M2_URL, m2YoyFromSeries } from './sources.ts';
 import { BOJ_MONETARY_BASE_URL, BojObservation, fromBojMonetaryBase, fromFredJpnAssets } from './boj.ts';
 
 async function fetchWithRetry(url: string, options: RequestInit = {}, maxRetries = 3): Promise<Response> {
@@ -103,10 +103,19 @@ async function ingestECB(supabase: any, fredApiKey: string): Promise<number> {
 
 async function ingestPBOC(supabase: any, fredApiKey: string): Promise<number> {
   const fredSeries = [
-    { id: 'M2_GROWTH', fredId: 'MYAGM2CNM189N', colName: 'm2_growth_yoy' },
     { id: 'FX_RESERVES', fredId: 'TRESEGCNM052N', colName: 'fx_reserves_bn' },
   ];
   const fetchedValues: Record<string, { value: number; date: string }> = {};
+
+  // China M2 level (PBoC data via chinadata.live). FRED MYAGM2CNM189N stopped in Aug 2019.
+  try {
+    const res = await fetch(CHINA_M2_URL, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const m2g = m2YoyFromSeries(((await res.json()) as any)?.data?.data ?? []);
+    if (m2g) fetchedValues['M2_GROWTH'] = m2g;
+  } catch (e: any) {
+    console.error('[CentralBanks/PBOC] China M2 fetch error:', e.message);
+  }
 
   if (fredApiKey) {
     for (const s of fredSeries) {
@@ -147,7 +156,7 @@ async function ingestPBOC(supabase: any, fredApiKey: string): Promise<number> {
   const metricUpserts = [
     { metric_id: 'CN_M2_GROWTH', value: m2.value, as_of_date: m2.date },
     { metric_id: 'CN_NET_LIQUIDITY', value: parseFloat((m2.value - 6.5).toFixed(4)), as_of_date: m2.date },
-  ].map((r) => ({ ...r, last_updated_at: new Date().toISOString(), metadata: { source: 'FRED', series_id: 'MYAGM2CNM189N' } }));
+  ].map((r) => ({ ...r, last_updated_at: new Date().toISOString(), metadata: { source: 'PBoC via chinadata.live', series_id: 'china-m2-money-supply' } }));
 
   const { error } = await supabase.from('metric_observations').upsert(metricUpserts, { onConflict: 'metric_id, as_of_date' });
   if (error) throw error;
@@ -258,7 +267,8 @@ async function latestFred(seriesId: string, fredApiKey: string): Promise<{ value
 }
 
 /**
- * Fed net liquidity + ECB + BOJ + BOE balance sheets in USD trillions. Written only when every
+ * Fed net liquidity + ECB + BOJ balance sheets in USD trillions. BOE is excluded on purpose: its
+ * total assets are quarterly with a five-quarter lag (the metric itself is still kept). Written only when every
  * input is a real observation; previously each input had a hard-coded fallback and a constant
  * PBOC term (30.52T CNY), so that term is excluded. Dated to the oldest input.
  */
@@ -272,14 +282,12 @@ async function computeGlobalLiquidityComposite(supabase: any, fredApiKey: string
       latestFred('WTREGEN', fredApiKey),
       latestFred('JPNASSETS', fredApiKey),
     ]);
-    const [ecb, eurUsd, usdJpy, boe, gbpUsd] = await Promise.all([
+    const [ecb, eurUsd, usdJpy] = await Promise.all([
       latestObservation(supabase, 'ECB_TOTAL_ASSETS_MEUR'),
       latestObservation(supabase, 'FX_EUR_USD'),
       latestObservation(supabase, 'FX_USD_JPY'),
-      latestObservation(supabase, 'BOE_TOTAL_ASSETS_MN_GBP'),
-      latestObservation(supabase, 'FX_GBP_USD'),
     ]);
-    if (!walcl || !rrp || !tga || !ecb || !eurUsd || !boj || !usdJpy || !boe || !gbpUsd) {
+    if (!walcl || !rrp || !tga || !ecb || !eurUsd || !boj || !usdJpy) {
       console.warn('[CentralBanks/GlobalLiquidityComposite] Missing input observation; composite not written.');
       return 0;
     }
@@ -287,9 +295,8 @@ async function computeGlobalLiquidityComposite(supabase: any, fredApiKey: string
     const usNetLiqTr = (walcl.value - rrp.value * 1000 - tga.value) / 1_000_000;
     const ecbAssetsTr = (ecb.value * eurUsd.value) / 1_000_000;
     const bojAssetsTr = boj.value / usdJpy.value / 10_000;
-    const boeAssetsTr = (boe.value * gbpUsd.value) / 1_000_000;
-    const globalNetLiquidityTr = Math.round((usNetLiqTr + ecbAssetsTr + bojAssetsTr + boeAssetsTr) * 100) / 100;
-    const inputDates = [walcl.date, rrp.date, tga.date, ecb.as_of_date, boj.date, boe.as_of_date];
+    const globalNetLiquidityTr = Math.round((usNetLiqTr + ecbAssetsTr + bojAssetsTr) * 100) / 100;
+    const inputDates = [walcl.date, rrp.date, tga.date, ecb.as_of_date, boj.date];
     const asOf = inputDates.sort()[0];
 
     const observation = {
@@ -298,14 +305,13 @@ async function computeGlobalLiquidityComposite(supabase: any, fredApiKey: string
       value: globalNetLiquidityTr,
       last_updated_at: new Date().toISOString(),
       metadata: {
-        formula: 'Fed Net (WALCL - RRP - TGA) + ECB (USD) + BOJ (USD) + BOE (USD)',
+        formula: 'Fed Net (WALCL - RRP - TGA) + ECB (USD) + BOJ (USD)',
         components: {
           us_net_liq_tr: Math.round(usNetLiqTr * 100) / 100,
           ecb_usd_tr: Math.round(ecbAssetsTr * 100) / 100,
           boj_usd_tr: Math.round(bojAssetsTr * 100) / 100,
-          boe_usd_tr: Math.round(boeAssetsTr * 100) / 100,
         },
-        input_dates: { walcl: walcl.date, rrp: rrp.date, tga: tga.date, ecb: ecb.as_of_date, boj: boj.date, boe: boe.as_of_date },
+        input_dates: { walcl: walcl.date, rrp: rrp.date, tga: tga.date, ecb: ecb.as_of_date, boj: boj.date },
         unit: 'Trillion USD',
       },
     };
