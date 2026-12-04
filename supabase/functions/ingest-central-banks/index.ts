@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, no-inner-declarations */
 import { createClient } from '@supabase/supabase-js';
 import { serveIngest, IngestResult } from '../_shared/handler.ts';
-import { REER_SERIES, summarizeSources, SourceOutcome, BOE_TOTAL_ASSETS_SERIES, boeCsvUrl, parseBoeCsv } from './sources.ts';
+import { REER_SERIES, summarizeSources, SourceOutcome, BOE_TOTAL_ASSETS_SERIES, boeCsvUrl, parseBoeCsv, CHINA_M2_URL, m2YoyFromSeries } from './sources.ts';
 import { BOJ_MONETARY_BASE_URL, BojObservation, fromBojMonetaryBase, fromFredJpnAssets } from './boj.ts';
 
 async function fetchWithRetry(url: string, options: RequestInit = {}, maxRetries = 3): Promise<Response> {
@@ -103,10 +103,19 @@ async function ingestECB(supabase: any, fredApiKey: string): Promise<number> {
 
 async function ingestPBOC(supabase: any, fredApiKey: string): Promise<number> {
   const fredSeries = [
-    { id: 'M2_GROWTH', fredId: 'MYAGM2CNM189N', colName: 'm2_growth_yoy' },
     { id: 'FX_RESERVES', fredId: 'TRESEGCNM052N', colName: 'fx_reserves_bn' },
   ];
   const fetchedValues: Record<string, { value: number; date: string }> = {};
+
+  // China M2 level (PBoC data via chinadata.live). FRED MYAGM2CNM189N stopped in Aug 2019.
+  try {
+    const res = await fetch(CHINA_M2_URL, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const m2g = m2YoyFromSeries(((await res.json()) as any)?.data?.data ?? []);
+    if (m2g) fetchedValues['M2_GROWTH'] = m2g;
+  } catch (e: any) {
+    console.error('[CentralBanks/PBOC] China M2 fetch error:', e.message);
+  }
 
   if (fredApiKey) {
     for (const s of fredSeries) {
@@ -147,7 +156,7 @@ async function ingestPBOC(supabase: any, fredApiKey: string): Promise<number> {
   const metricUpserts = [
     { metric_id: 'CN_M2_GROWTH', value: m2.value, as_of_date: m2.date },
     { metric_id: 'CN_NET_LIQUIDITY', value: parseFloat((m2.value - 6.5).toFixed(4)), as_of_date: m2.date },
-  ].map((r) => ({ ...r, last_updated_at: new Date().toISOString(), metadata: { source: 'FRED', series_id: 'MYAGM2CNM189N' } }));
+  ].map((r) => ({ ...r, last_updated_at: new Date().toISOString(), metadata: { source: 'PBoC via chinadata.live', series_id: 'china-m2-money-supply' } }));
 
   const { error } = await supabase.from('metric_observations').upsert(metricUpserts, { onConflict: 'metric_id, as_of_date' });
   if (error) throw error;
