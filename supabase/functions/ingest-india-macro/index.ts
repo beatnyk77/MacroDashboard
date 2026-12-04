@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, no-inner-declarations */
 import { createClient } from '@supabase/supabase-js';
 import { serveIngest, IngestResult } from '../_shared/handler.ts';
+import { fetchRepoRate, istDate } from './rbi.ts';
 import { fetchCpi, fetchIip, fetchWpiYoy, Point } from './mospi.ts';
 
 async function fetchFRED(seriesId: string, fredKey: string, limit = 5): Promise<Array<{ date: string; value: number }>> {
@@ -21,7 +22,6 @@ async function fetchFRED(seriesId: string, fredKey: string, limit = 5): Promise<
 async function ingestIndiaFred(supabase: any, fredKey: string): Promise<number> {
   const metrics = [
     { id: 'IN_FX_RESERVES', fredId: 'TRESEGINM052N' },
-    { id: 'IN_REPO_RATE', fredId: 'IRSTCB01INM156N' },
     { id: 'IN_GDP_GROWTH_YOY', fredId: 'NAEXKP01INA657S' },
     { id: 'IN_DEBT_GDP_PCT', fredId: 'GGGDTAINA188N' },
   ];
@@ -94,6 +94,17 @@ async function ingestIndiaMospi(supabase: any): Promise<{ counts: Record<string,
   return { counts, errors };
 }
 
+/** Policy repo rate from the RBI home page; written daily as "confirmed today". Throws if the page layout changes. */
+async function ingestRepoRate(supabase: any): Promise<number> {
+  const rate = await fetchRepoRate();
+  const { error } = await supabase.from('metric_observations').upsert([{
+    metric_id: 'IN_REPO_RATE', as_of_date: istDate(), value: rate, last_updated_at: new Date().toISOString(),
+    source_ref: 'live_api:rbi:home_current_rates', provenance: 'api_live', is_provisional: false,
+  }], { onConflict: 'metric_id, as_of_date' });
+  if (error) throw error;
+  return 1;
+}
+
 async function syncIndiaCreditCycle(supabase: any): Promise<number> {
   const { data: creditRows, error } = await supabase
     .from('india_credit_cycle')
@@ -144,6 +155,14 @@ serveIngest('ingest-india-macro', async (req: Request): Promise<IngestResult> =>
   }
 
   let mospiErrors: string[] = [];
+  if (stream === 'rbi' || stream === 'all') {
+    try {
+      totalUpserted += await ingestRepoRate(supabase);
+      processed.push('rbi_repo_rate (1 obs)');
+    } catch (e: any) {
+      mospiErrors.push(`IN_REPO_RATE: ${e.message}`);
+    }
+  }
   if (stream === 'mospi' || stream === 'all') {
     const m = await ingestIndiaMospi(supabase);
     mospiErrors = m.errors;
@@ -160,7 +179,7 @@ serveIngest('ingest-india-macro', async (req: Request): Promise<IngestResult> =>
 
   return {
     ok: mospiErrors.length === 0,
-    ...(mospiErrors.length ? { error: `MoSPI sources wrote nothing: ${mospiErrors.join('; ')}` } : {}),
+    ...(mospiErrors.length ? { error: `India macro sources failed: ${mospiErrors.join('; ')}` } : {}),
     counts: { upserted: totalUpserted },
     meta: { stream, processed },
   };

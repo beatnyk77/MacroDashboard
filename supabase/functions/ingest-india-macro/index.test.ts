@@ -22,3 +22,18 @@ describe('MoSPI parsers', () => {
   });
   it('rejects unknown months', () => { expect(monthDate(2026, 'Foo')).toBeNull(); });
 });
+
+import { parseRepoRate, istDate } from './rbi.ts';
+describe('RBI repo rate', () => {
+  it('reads the Current Rates box', () => {
+    const html = '<div>Current Rates</div><b>Policy&nbsp; Rates</b><span>Policy Repo Rate</span> : <span>6.00%</span><span>Standing Deposit Facility Rate : 5.75%</span>';
+    expect(parseRepoRate(html)).toBe(6);
+  });
+  it('returns null when the layout changes or value is absurd', () => {
+    expect(parseRepoRate('<p>nothing here</p>')).toBeNull();
+    expect(parseRepoRate('Policy Repo Rate : 99.00%')).toBeNull();
+  });
+  it('dates in IST', () => {
+    expect(istDate(new Date('2026-12-04T20:00:00Z'))).toBe('2026-12-05');
+  });
+});
