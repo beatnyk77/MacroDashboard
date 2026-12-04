@@ -27,8 +27,8 @@ jobs:
     - name: Install dependencies
       run: npm ci
 
-    - name: Security audit (warn — flip to blocking 2026-07-14 after 30 clean days)
-      run: npm audit --omit=dev --audit-level=high || echo "::warning::npm audit found high vulnerabilities — resolve before 2026-07-14 when this step becomes blocking"
+    - name: Security audit (warn-only until the open high findings are cleared; re-checked 2026-12-04)
+      run: npm audit --omit=dev --audit-level=high || echo "::warning::npm audit found high vulnerabilities — clear these, then make this step blocking (as of 2026-12-04 there are 8 high findings: dompurify, nanoid, postcss, zod and related)"
 
     - name: Lint
       run: npm run lint -- --max-warnings 0

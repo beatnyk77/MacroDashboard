@@ -1,6 +1,11 @@
 import https from 'https';
 
-const serviceJwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRlYmRyaXl6ZmN3dmdyaHp6enJlIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2OTQ0NzM5MCwiZXhwIjoyMDg1MDIzMzkwfQ.xODd81IhdGOhR94OwU8JmUeIZzUU9FF81lFxHKa-pd4';
+// Never hardcode this key. Set SUPABASE_SERVICE_ROLE_KEY in your shell before running.
+const serviceJwt = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!serviceJwt) {
+  console.error('SUPABASE_SERVICE_ROLE_KEY is not set');
+  process.exit(1);
+}
 const projectRef = 'debdriyzfcwvgrhzzzre';
 
 function invokeFunction(path) {
