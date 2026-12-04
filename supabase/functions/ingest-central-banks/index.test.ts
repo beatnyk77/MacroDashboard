@@ -55,3 +55,17 @@ describe('central bank source bookkeeping', () => {
         expect(summarizeSources([{ source: 'ecb', upserted: 4 }]).empty).toEqual([]);
     });
 });
+
+import { parseBoeCsv } from './sources.ts';
+describe('BoE IADB parsing', () => {
+    it('parses the CSV into ISO dates', () => {
+        expect(parseBoeCsv('DATE,RPQB75A\n31 Mar 2025,861868\n30 Jun 2025,855389\n', 'RPQB75A')).toEqual([
+            { date: '2025-03-31', value: 861868 },
+            { date: '2025-06-30', value: 855389 },
+        ]);
+    });
+    it('returns nothing for an error page or another series', () => {
+        expect(parseBoeCsv('<!DOCTYPE html><html>', 'RPQB75A')).toEqual([]);
+        expect(parseBoeCsv('DATE,OTHER\n31 Mar 2025,1\n', 'RPQB75A')).toEqual([]);
+    });
+});

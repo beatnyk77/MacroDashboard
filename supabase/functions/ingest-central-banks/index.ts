@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, no-inner-declarations */
 import { createClient } from '@supabase/supabase-js';
 import { serveIngest, IngestResult } from '../_shared/handler.ts';
-import { REER_SERIES, summarizeSources, SourceOutcome } from './sources.ts';
+import { REER_SERIES, summarizeSources, SourceOutcome, BOE_TOTAL_ASSETS_SERIES, boeCsvUrl, parseBoeCsv } from './sources.ts';
 import { BOJ_MONETARY_BASE_URL, BojObservation, fromBojMonetaryBase, fromFredJpnAssets } from './boj.ts';
 
 async function fetchWithRetry(url: string, options: RequestInit = {}, maxRetries = 3): Promise<Response> {
@@ -190,13 +190,29 @@ async function ingestBIS(supabase: any, fredApiKey: string): Promise<number> {
 
 async function ingestBOEAndFX(supabase: any, fredApiKey: string): Promise<number> {
   const fxAndBoeSeries = [
-    { id: 'BOE_TOTAL_ASSETS_MN_GBP', fredId: 'BOESITL' },
     { id: 'FX_EUR_USD', fredId: 'DEXUSEU' },
     { id: 'FX_USD_JPY', fredId: 'DEXJPUS' },
     { id: 'FX_GBP_USD', fredId: 'DEXUSUK' },
     { id: 'FX_USD_CNY', fredId: 'DEXCHUS' },
   ];
   const results: any[] = [];
+  // BOE total assets: FRED BOESITL no longer exists, so read the Bank of England's own database.
+  try {
+    const res = await fetch(boeCsvUrl(BOE_TOTAL_ASSETS_SERIES), { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error(`BoE IADB HTTP ${res.status}`);
+    for (const p of parseBoeCsv(await res.text(), BOE_TOTAL_ASSETS_SERIES)) {
+      results.push({
+        metric_id: 'BOE_TOTAL_ASSETS_MN_GBP',
+        as_of_date: p.date,
+        value: p.value,
+        provenance: 'api_live',
+        source_ref: `live_api:boe_iadb:${BOE_TOTAL_ASSETS_SERIES}`,
+        last_updated_at: new Date().toISOString(),
+      });
+    }
+  } catch (e: any) {
+    console.error('[CentralBanks/BOE] Error:', e.message);
+  }
   for (const item of fxAndBoeSeries) {
     try {
       const fredUrl = `https://api.stlouisfed.org/fred/series/observations?series_id=${item.fredId}&api_key=${fredApiKey}&file_type=json&sort_order=desc&limit=10`;
