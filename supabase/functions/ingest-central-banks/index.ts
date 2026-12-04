@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, no-inner-declarations */
 import { createClient } from '@supabase/supabase-js';
 import { serveIngest, IngestResult } from '../_shared/handler.ts';
+import { REER_SERIES, summarizeSources, SourceOutcome } from './sources.ts';
 import { BOJ_MONETARY_BASE_URL, BojObservation, fromBojMonetaryBase, fromFredJpnAssets } from './boj.ts';
 
 async function fetchWithRetry(url: string, options: RequestInit = {}, maxRetries = 3): Promise<Response> {
@@ -155,12 +156,7 @@ async function ingestPBOC(supabase: any, fredApiKey: string): Promise<number> {
 }
 
 async function ingestBIS(supabase: any, fredApiKey: string): Promise<number> {
-  const targetCountries = [
-    { id: 'REER_INDEX_IN', fred_id: 'RBIRREER01NAV', name: 'India' },
-    { id: 'REER_INDEX_CN', fred_id: 'RBICREER01NAV', name: 'China' },
-    { id: 'REER_INDEX_BR', fred_id: 'RBBRREER01NAV', name: 'Brazil' },
-    { id: 'REER_INDEX_TR', fred_id: 'RBTRREER01NAV', name: 'Turkey' },
-  ];
+  const targetCountries = REER_SERIES;
   const results: any[] = [];
   for (const country of targetCountries) {
     try {
@@ -174,6 +170,8 @@ async function ingestBIS(supabase: any, fredApiKey: string): Promise<number> {
               metric_id: country.id,
               as_of_date: obs.date,
               value: val,
+              provenance: 'api_live',
+              source_ref: `live_api:fred:${country.fred_id}`,
               last_updated_at: new Date().toISOString(),
             });
           }
@@ -316,37 +314,32 @@ serveIngest('ingest-central-banks', async (req: Request): Promise<IngestResult> 
   const url = new URL(req.url);
   const source = (url.searchParams.get('source') ?? 'all').toLowerCase();
 
-  let totalUpserted = 0;
-  const processed: string[] = [];
+  const outcomes: SourceOutcome[] = [];
 
   if (source === 'boj' || source === 'all') {
-    totalUpserted += await ingestBOJ(supabase, fredApiKey);
-    processed.push('boj');
+    outcomes.push({ source: 'boj', upserted: await ingestBOJ(supabase, fredApiKey) });
   }
   if (source === 'ecb' || source === 'all') {
-    totalUpserted += await ingestECB(supabase, fredApiKey);
-    processed.push('ecb');
+    outcomes.push({ source: 'ecb', upserted: await ingestECB(supabase, fredApiKey) });
   }
   if (source === 'pboc' || source === 'all') {
-    totalUpserted += await ingestPBOC(supabase, fredApiKey);
-    processed.push('pboc');
+    outcomes.push({ source: 'pboc', upserted: await ingestPBOC(supabase, fredApiKey) });
   }
   if (source === 'bis' || source === 'all') {
-    totalUpserted += await ingestBIS(supabase, fredApiKey);
-    processed.push('bis');
+    outcomes.push({ source: 'bis', upserted: await ingestBIS(supabase, fredApiKey) });
   }
   if (source === 'boe_fx' || source === 'all') {
-    totalUpserted += await ingestBOEAndFX(supabase, fredApiKey);
-    totalUpserted += await computeGlobalLiquidityComposite(supabase, fredApiKey);
-    processed.push('boe_fx_global_composite');
+    outcomes.push({ source: 'boe_fx', upserted: await ingestBOEAndFX(supabase, fredApiKey) });
+    outcomes.push({ source: 'global_composite', upserted: await computeGlobalLiquidityComposite(supabase, fredApiKey) });
   }
   // fx_carry (3M swap bases, G7 real-rate matrix, JPY carry-unwind score) was removed on
   // 2026-10-26: it wrote hard-coded constants as daily observations. Those metrics stay
   // unavailable until a real cross-currency basis source is wired in.
 
-  return {
-    ok: true,
-    counts: { upserted: totalUpserted },
-    meta: { source, processed, revision: '2026-10-27-boj-trillion-jpy' },
-  };
+  const { counts, empty, total } = summarizeSources(outcomes);
+  const meta = { source, processed: outcomes.map((o) => o.source), counts_by_source: counts, revision: '2026-12-05-empty-source-is-failure' };
+  if (empty.length > 0) {
+    return { ok: false, counts: { upserted: total }, error: `No rows written by: ${empty.join(', ')}`, meta };
+  }
+  return { ok: true, counts: { upserted: total }, meta };
 });
