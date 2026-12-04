@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-17T14:46:37.414Z",
+  "generatedAt": "2026-12-04T19:01:45.032Z",
   "source": "vw_latest_metrics",
   "available": true,
   "reason": null,
@@ -7,72 +7,72 @@
     {
       "metricId": "FED_BALANCE_SHEET",
       "label": "Fed Balance Sheet",
-      "value": 6758867,
-      "display": "6.76T",
-      "asOf": "2026-11-11",
+      "value": 6737773,
+      "display": "6.74T",
+      "asOf": "2026-12-02",
       "staleness": null,
       "unit": null
     },
     {
       "metricId": "RRP_BALANCE_BN",
       "label": "ON RRP",
-      "value": 0.182,
-      "display": "0.18B",
-      "asOf": "2026-11-16",
+      "value": 0.94,
+      "display": "0.94B",
+      "asOf": "2026-12-03",
       "staleness": null,
       "unit": null
     },
     {
       "metricId": "TGA_BALANCE_BN",
       "label": "TGA",
-      "value": 914370,
-      "display": "914.37B",
-      "asOf": "2026-11-11",
+      "value": 962700,
+      "display": "962.70B",
+      "asOf": "2026-12-02",
       "staleness": null,
       "unit": null
     },
     {
       "metricId": "GOLD_PRICE_USD",
       "label": "Gold",
-      "value": 3873.699951,
-      "display": "$3,874",
-      "asOf": "2026-11-16",
+      "value": 3786.899902,
+      "display": "$3,787",
+      "asOf": "2026-12-04",
       "staleness": null,
       "unit": null
     },
     {
       "metricId": "DXY_INDEX",
       "label": "DXY",
-      "value": 103.518997,
-      "display": "103.52",
-      "asOf": "2026-11-16",
+      "value": 104.924004,
+      "display": "104.92",
+      "asOf": "2026-12-04",
       "staleness": null,
       "unit": null
     },
     {
       "metricId": "UST_10Y_YIELD",
       "label": "UST 10Y",
-      "value": 5.121,
-      "display": "5.12",
-      "asOf": "2026-11-16",
+      "value": 5.014,
+      "display": "5.01",
+      "asOf": "2026-12-04",
       "staleness": null,
       "unit": null
     },
     {
       "metricId": "VIX_INDEX",
       "label": "VIX",
-      "value": 22.91,
-      "display": "22.91",
-      "asOf": "2026-11-16",
+      "value": 20.68,
+      "display": "20.68",
+      "asOf": "2026-12-04",
       "staleness": null,
       "unit": null
     },
     {
       "metricId": "BRENT_CRUDE_PRICE",
       "label": "Brent",
-      "value": 91.77,
-      "display": "$91.8",
-      "asOf": "2026-11-17",
+      "value": 89.57,
+      "display": "$89.6",
+      "asOf": "2026-12-04",
       "staleness": null,
       "unit": null
     }
