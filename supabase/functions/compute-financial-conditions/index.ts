@@ -48,15 +48,26 @@ export async function doComputeFinancialConditions(supabase: SupabaseClient): Pr
     'GLOBAL_COMMODITIES_INDEX',
   ];
 
-  // Fetch observations ordered chronologically
-  const { data: rawObs, error: fetchErr } = await supabase
-    .from('metric_observations')
-    .select('metric_id, as_of_date, value')
-    .in('metric_id', metricIds)
-    .order('as_of_date', { ascending: true });
-
-  if (fetchErr) {
-    throw new Error(`Failed to fetch input observations: ${fetchErr.message}`);
+  // Fetch observations ordered chronologically. PostgREST returns at most 1000 rows per
+  // request, and these six series hold ~9,000 rows. A single unpaged query only ever saw the
+  // oldest 1000, never found 20 aligned weekly points, and exited "ok" without writing the
+  // FCI metrics. Page through everything.
+  const rawObs: ObservationRow[] = [];
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const { data, error: fetchErr } = await supabase
+      .from('metric_observations')
+      .select('metric_id, as_of_date, value')
+      .in('metric_id', metricIds)
+      .order('as_of_date', { ascending: true })
+      .order('metric_id', { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (fetchErr) {
+      throw new Error(`Failed to fetch input observations: ${fetchErr.message}`);
+    }
+    const page = (data ?? []) as ObservationRow[];
+    rawObs.push(...page);
+    if (page.length < PAGE) break;
   }
 
   const seriesByMetric: Record<string, Map<string, number>> = {
@@ -81,8 +92,8 @@ export async function doComputeFinancialConditions(supabase: SupabaseClient): Pr
   const sortedDates = Array.from(datesSet).sort();
   if (sortedDates.length < 50) {
     return {
-      ok: true,
-      meta: { message: `Insufficient historical observations (${sortedDates.length} dates)` },
+      ok: false,
+      error: `Insufficient historical observations (${sortedDates.length} dates)`,
     };
   }
 
@@ -165,8 +176,8 @@ export async function doComputeFinancialConditions(supabase: SupabaseClient): Pr
 
   if (alignedPoints.length < 20) {
     return {
-      ok: true,
-      meta: { message: `Aligned weekly history too short (${alignedPoints.length} points)` },
+      ok: false,
+      error: `Aligned weekly history too short (${alignedPoints.length} points)`,
     };
   }
 
