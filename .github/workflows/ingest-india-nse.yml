@@ -13,6 +13,10 @@ on:
   schedule:
     # Mon-Fri 12:30 UTC = 18:00 IST, after the NSE FII/DII and index data are published
     - cron: '30 12 * * 1-5'
+  # Probe-only run on pushes to this branch, so reachability can be tested before merging.
+  push:
+    branches: [feat/nse-feeds-github-actions]
+    paths: ['.github/workflows/ingest-india-nse.yml']
   workflow_dispatch:
     inputs:
       probe_only:
@@ -39,7 +43,7 @@ jobs:
   ingest:
     name: ${{ matrix.fn }}
     needs: probe
-    if: ${{ github.event_name == 'schedule' || inputs.probe_only != true }}
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.probe_only != true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
