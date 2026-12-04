@@ -267,7 +267,8 @@ async function latestFred(seriesId: string, fredApiKey: string): Promise<{ value
 }
 
 /**
- * Fed net liquidity + ECB + BOJ + BOE balance sheets in USD trillions. Written only when every
+ * Fed net liquidity + ECB + BOJ balance sheets in USD trillions. BOE is excluded on purpose: its
+ * total assets are quarterly with a five-quarter lag (the metric itself is still kept). Written only when every
  * input is a real observation; previously each input had a hard-coded fallback and a constant
  * PBOC term (30.52T CNY), so that term is excluded. Dated to the oldest input.
  */
@@ -281,14 +282,12 @@ async function computeGlobalLiquidityComposite(supabase: any, fredApiKey: string
       latestFred('WTREGEN', fredApiKey),
       latestFred('JPNASSETS', fredApiKey),
     ]);
-    const [ecb, eurUsd, usdJpy, boe, gbpUsd] = await Promise.all([
+    const [ecb, eurUsd, usdJpy] = await Promise.all([
       latestObservation(supabase, 'ECB_TOTAL_ASSETS_MEUR'),
       latestObservation(supabase, 'FX_EUR_USD'),
       latestObservation(supabase, 'FX_USD_JPY'),
-      latestObservation(supabase, 'BOE_TOTAL_ASSETS_MN_GBP'),
-      latestObservation(supabase, 'FX_GBP_USD'),
     ]);
-    if (!walcl || !rrp || !tga || !ecb || !eurUsd || !boj || !usdJpy || !boe || !gbpUsd) {
+    if (!walcl || !rrp || !tga || !ecb || !eurUsd || !boj || !usdJpy) {
       console.warn('[CentralBanks/GlobalLiquidityComposite] Missing input observation; composite not written.');
       return 0;
     }
@@ -296,9 +295,8 @@ async function computeGlobalLiquidityComposite(supabase: any, fredApiKey: string
     const usNetLiqTr = (walcl.value - rrp.value * 1000 - tga.value) / 1_000_000;
     const ecbAssetsTr = (ecb.value * eurUsd.value) / 1_000_000;
     const bojAssetsTr = boj.value / usdJpy.value / 10_000;
-    const boeAssetsTr = (boe.value * gbpUsd.value) / 1_000_000;
-    const globalNetLiquidityTr = Math.round((usNetLiqTr + ecbAssetsTr + bojAssetsTr + boeAssetsTr) * 100) / 100;
-    const inputDates = [walcl.date, rrp.date, tga.date, ecb.as_of_date, boj.date, boe.as_of_date];
+    const globalNetLiquidityTr = Math.round((usNetLiqTr + ecbAssetsTr + bojAssetsTr) * 100) / 100;
+    const inputDates = [walcl.date, rrp.date, tga.date, ecb.as_of_date, boj.date];
     const asOf = inputDates.sort()[0];
 
     const observation = {
@@ -307,14 +305,13 @@ async function computeGlobalLiquidityComposite(supabase: any, fredApiKey: string
       value: globalNetLiquidityTr,
       last_updated_at: new Date().toISOString(),
       metadata: {
-        formula: 'Fed Net (WALCL - RRP - TGA) + ECB (USD) + BOJ (USD) + BOE (USD)',
+        formula: 'Fed Net (WALCL - RRP - TGA) + ECB (USD) + BOJ (USD)',
         components: {
           us_net_liq_tr: Math.round(usNetLiqTr * 100) / 100,
           ecb_usd_tr: Math.round(ecbAssetsTr * 100) / 100,
           boj_usd_tr: Math.round(bojAssetsTr * 100) / 100,
-          boe_usd_tr: Math.round(boeAssetsTr * 100) / 100,
         },
-        input_dates: { walcl: walcl.date, rrp: rrp.date, tga: tga.date, ecb: ecb.as_of_date, boj: boj.date, boe: boe.as_of_date },
+        input_dates: { walcl: walcl.date, rrp: rrp.date, tga: tga.date, ecb: ecb.as_of_date, boj: boj.date },
         unit: 'Trillion USD',
       },
     };
