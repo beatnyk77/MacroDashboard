@@ -35,3 +35,23 @@ describe('BoJ balance sheet ingestion', () => {
         expect(() => fromBojMonetaryBase(body)).toThrow(/unit changed/);
     });
 });
+
+import { REER_SERIES, summarizeSources } from './sources.ts';
+
+describe('central bank source bookkeeping', () => {
+    it('uses the BIS broad REER series that exist on FRED', () => {
+        expect(REER_SERIES.map((s) => s.fred_id)).toEqual(['RBINBIS', 'RBCNBIS', 'RBBRBIS', 'RBTRBIS']);
+        expect(REER_SERIES.map((s) => s.id)).toEqual(['REER_INDEX_IN', 'REER_INDEX_CN', 'REER_INDEX_BR', 'REER_INDEX_TR']);
+    });
+
+    it('reports a source that wrote nothing as empty', () => {
+        expect(summarizeSources([
+            { source: 'boj', upserted: 120 },
+            { source: 'bis', upserted: 0 },
+        ])).toEqual({ counts: { boj: 120, bis: 0 }, empty: ['bis'], total: 120 });
+    });
+
+    it('has no empty sources when everything wrote rows', () => {
+        expect(summarizeSources([{ source: 'ecb', upserted: 4 }]).empty).toEqual([]);
+    });
+});
