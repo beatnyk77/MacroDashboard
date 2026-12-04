@@ -1,0 +1,68 @@
+name: Ingest India NSE feeds
+
+# Why: the Supabase edge IP gets HTTP/2 errors from nseindia.com, so these two functions
+# fail there. This runs the SAME function code under Deno on a GitHub runner and writes to
+# the same Supabase project. The Supabase cron jobs for these two functions should be
+# unscheduled once a manual run here has succeeded (cron.unschedule), so they don't double-run.
+#
+# Secrets needed (repo Settings > Secrets > Actions):
+#   SUPABASE_URL      project URL (already set)
+#   SB_SECRET_KEY     a Supabase secret key (sb_secret_...). NEW, not set yet.
+
+on:
+  schedule:
+    # Mon-Fri 12:30 UTC = 18:00 IST, after the NSE FII/DII and index data are published
+    - cron: '30 12 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      probe_only:
+        description: 'Only test whether NSE answers from this runner (writes nothing)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: ingest-india-nse
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    name: NSE reachability probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe nseindia.com
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 30 -A 'Mozilla/5.0 GraphiQuestor/1.0' https://www.nseindia.com/ || true)
+          echo "nseindia.com home: HTTP ${code}"
+          [ "${code}" = "200" ]
+
+  ingest:
+    name: ${{ matrix.fn }}
+    needs: probe
+    if: ${{ github.event_name == 'schedule' || inputs.probe_only != true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        fn: [ingest-india-institutional-flows, ingest-india-institutional-market]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run function locally and call it once
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SB_SECRET_KEY: ${{ secrets.SB_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$SB_SECRET_KEY" || { echo "SB_SECRET_KEY secret is not set"; exit 1; }
+          deno run -A --config supabase/functions/deno.json "supabase/functions/${{ matrix.fn }}/index.ts" > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8000/ && break; sleep 1; done
+          code=$(curl -s -m 1500 -o out.json -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8000/)
+          cat out.json; echo
+          [ "$code" = "200" ] && grep -q '"ok":true' out.json
+      - name: Server log on failure
+        if: failure()
+        run: tail -n 80 server.log || true
