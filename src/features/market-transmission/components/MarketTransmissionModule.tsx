@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useMarketTransmission } from '@/hooks/useMarketTransmission';
+import { useLatestMetric } from '@/hooks/useLatestMetric';
+import { METRIC_IDS } from '@/constants/metricIds';
 import {
     Activity,
     AlertTriangle,
@@ -23,10 +25,17 @@ export const MarketTransmissionModule: React.FC<MarketTransmissionModuleProps> =
 }) => {
     const [selectedHorizon, setSelectedHorizon] = useState<Horizon>('1M');
     const [activeBasket, setActiveBasket] = useState<BasketTab>('rate_vulnerable');
-    const [simulatedYield, setSimulatedYield] = useState<number>(4.38);
+    const [simulatedYield, setSimulatedYield] = useState<number | null>(null);
     const [isSimulatingYield, setIsSimulatingYield] = useState<boolean>(false);
 
     const { data: marketData } = useMarketTransmission();
+    // Single source for the 10Y: the same live metric the telemetry strip and switchboard use.
+    const { data: liveTenYear } = useLatestMetric(METRIC_IDS.UST_10Y_YIELD);
+    const liveYield =
+        liveTenYear?.value != null && Number.isFinite(Number(liveTenYear.value))
+            ? Number(liveTenYear.value)
+            : null;
+    const isFallback = marketData?._meta?.fallback === true;
 
     const sectorData = marketData?.sector_rotation;
     const breadthData = marketData?.market_breadth;
@@ -34,10 +43,17 @@ export const MarketTransmissionModule: React.FC<MarketTransmissionModuleProps> =
     const baskets = marketData?.macro_baskets;
 
     // Derived ERP with simulation if active
-    const activeYield = isSimulatingYield ? simulatedYield : (erpData?.ten_year_yield ?? 4.38);
-    const forwardEarningsYield = erpData?.forward_earnings_yield ?? 5.06;
-    const computedErp = Number((forwardEarningsYield - activeYield).toFixed(2));
-    const computedErpBps = Number((computedErp * 100).toFixed(0));
+    // Never show a hard-coded yield as if it were live: live metric first, then a server
+    // value only when the server is live (not the bundled static set).
+    const baseYield: number | null = liveYield ?? (!isFallback ? (erpData?.ten_year_yield ?? null) : null);
+    const activeYield: number | null = isSimulatingYield ? (simulatedYield ?? baseYield) : baseYield;
+    const forwardEarningsYield = erpData?.forward_earnings_yield ?? null;
+    const computedErp: number | null =
+        activeYield != null && forwardEarningsYield != null
+            ? Number((forwardEarningsYield - activeYield).toFixed(2))
+            : null;
+    const computedErpBps: number | null = computedErp != null ? Number((computedErp * 100).toFixed(0)) : null;
+    const sliderYield = simulatedYield ?? baseYield ?? 4.0;
 
     const getSimulatedPosture = (erp: number) => {
         if (erp >= 3.0) return { label: 'Extremely Attractive', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' };
@@ -46,7 +62,7 @@ export const MarketTransmissionModule: React.FC<MarketTransmissionModuleProps> =
         return { label: 'High Risk / Inverted', color: 'text-rose-400 bg-rose-500/10 border-rose-500/30' };
     };
 
-    const currentPosture = getSimulatedPosture(computedErp);
+    const currentPosture = computedErp != null ? getSimulatedPosture(computedErp) : null;
     const currentSpread = sectorData?.spreads?.[selectedHorizon];
 
     // Sorted sectors by selected horizon performance
@@ -68,8 +84,10 @@ export const MarketTransmissionModule: React.FC<MarketTransmissionModuleProps> =
                 <div className="flex items-center gap-3">
                     <div className="flex items-center gap-2">
                         <span className="relative flex h-2.5 w-2.5">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                            {!isFallback && (
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            )}
+                            <span className={cn("relative inline-flex rounded-full h-2.5 w-2.5", isFallback ? "bg-amber-500" : "bg-emerald-500")}></span>
                         </span>
                         <h2 className="text-xs sm:text-sm font-semibold tracking-wider uppercase text-foreground">
                             Market Transmission & Breadth Monitor
@@ -77,7 +95,7 @@ export const MarketTransmissionModule: React.FC<MarketTransmissionModuleProps> =
                     </div>
                     <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono font-semibold tracking-wider bg-primary/10 text-primary border border-primary/20 uppercase">
                         <ShieldCheck size={11} />
-                        FINVIZFINANCE CACHED LAYER (15M TTL)
+                        {isFallback ? 'STATIC REFERENCE SET · LIVE FEED UNAVAILABLE' : 'FINVIZFINANCE CACHED LAYER (15M TTL)'}
                     </span>
                 </div>
 
@@ -384,19 +402,19 @@ export const MarketTransmissionModule: React.FC<MarketTransmissionModuleProps> =
                         <div className="mb-4 p-3 rounded-lg border border-primary/30 bg-primary/5 space-y-2">
                             <div className="flex items-center justify-between text-xs font-mono">
                                 <span className="text-foreground font-bold">Simulate 10Y Yield Shock:</span>
-                                <span className="text-primary font-bold text-sm">{simulatedYield.toFixed(2)}%</span>
+                                <span className="text-primary font-bold text-sm">{sliderYield.toFixed(2)}%</span>
                             </div>
                             <input
                                 type="range"
                                 min="2.5"
                                 max="6.5"
                                 step="0.05"
-                                value={simulatedYield}
+                                value={sliderYield}
                                 onChange={(e) => setSimulatedYield(parseFloat(e.target.value))}
                                 className="w-full h-1.5 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
                             />
                             <div className="flex gap-2 justify-end">
-                                {[3.75, 4.00, 4.38, 4.75, 5.25].map((preset) => (
+                                {[3.75, 4.00, 4.50, 5.00, 5.50].map((preset) => (
                                     <button
                                         key={preset}
                                         onClick={() => setSimulatedYield(preset)}
@@ -424,9 +442,11 @@ export const MarketTransmissionModule: React.FC<MarketTransmissionModuleProps> =
                         <div className="p-3 rounded-lg border border-border bg-background/50">
                             <div className="text-[11px] font-mono text-muted-foreground uppercase">Forward Earnings Yield</div>
                             <div className="text-lg font-bold font-mono text-cyan-400 mt-0.5">
-                                {forwardEarningsYield.toFixed(2)}%
+                                {forwardEarningsYield != null ? `${forwardEarningsYield.toFixed(2)}%` : '—'}
                             </div>
-                            <div className="text-[11px] text-muted-foreground mt-0.5">Formula: 1 / Forward P/E</div>
+                            <div className="text-[11px] text-muted-foreground mt-0.5">
+                                Formula: 1 / Forward P/E{isFallback ? ' · static reference' : ''}
+                            </div>
                         </div>
 
                         <div className="p-3 rounded-lg border border-border bg-background/50">
@@ -434,9 +454,11 @@ export const MarketTransmissionModule: React.FC<MarketTransmissionModuleProps> =
                                 10-Year Benchmark Yield {isSimulatingYield && "(Shocked)"}
                             </div>
                             <div className="text-lg font-bold font-mono text-amber-400 mt-0.5">
-                                {activeYield.toFixed(2)}%
+                                {activeYield != null ? `${activeYield.toFixed(2)}%` : '—'}
                             </div>
-                            <div className="text-[11px] text-muted-foreground mt-0.5">Risk-Free Benchmark</div>
+                            <div className="text-[11px] text-muted-foreground mt-0.5">
+                                Risk-Free Benchmark{liveYield != null && !isSimulatingYield ? ` · live, as of ${String(liveTenYear?.lastUpdated ?? '').slice(0, 10)}` : ''}
+                            </div>
                         </div>
 
                         <div className="p-3 rounded-lg border border-border bg-background/50">
@@ -444,14 +466,20 @@ export const MarketTransmissionModule: React.FC<MarketTransmissionModuleProps> =
                             <div
                                 className={cn(
                                     "text-lg font-bold font-mono mt-0.5",
-                                    computedErp >= 1.5 ? "text-emerald-400" : computedErp >= 0 ? "text-amber-400" : "text-rose-400"
+                                    computedErp == null ? "text-muted-foreground" : computedErp >= 1.5 ? "text-emerald-400" : computedErp >= 0 ? "text-amber-400" : "text-rose-400"
                                 )}
                             >
-                                {computedErp >= 0 ? '+' : ''}{computedErp.toFixed(2)}% ({computedErpBps >= 0 ? '+' : ''}{computedErpBps} bps)
+                                {computedErp != null && computedErpBps != null
+                                    ? `${computedErp >= 0 ? '+' : ''}${computedErp.toFixed(2)}% (${computedErpBps >= 0 ? '+' : ''}${computedErpBps} bps)`
+                                    : '—'}
                             </div>
-                            <div className={cn("inline-block px-1.5 py-0.5 text-[11px] font-mono font-semibold rounded border uppercase mt-1", currentPosture.color)}>
-                                {currentPosture.label}
-                            </div>
+                            {currentPosture ? (
+                                <div className={cn("inline-block px-1.5 py-0.5 text-[11px] font-mono font-semibold rounded border uppercase mt-1", currentPosture.color)}>
+                                    {currentPosture.label}
+                                </div>
+                            ) : (
+                                <div className="text-[11px] text-muted-foreground mt-1">Awaiting live 10Y yield</div>
+                            )}
                         </div>
                     </div>
                 </div>

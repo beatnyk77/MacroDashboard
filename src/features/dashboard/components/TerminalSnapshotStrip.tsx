@@ -87,7 +87,13 @@ const FALLBACK_METRICS: SnapshotMetric[] = [
 
 export const TerminalSnapshotStrip: React.FC<TerminalSnapshotStripProps> = ({ className }) => {
     const buildAsOf = snapshot.generatedAt?.slice(0, 10) ?? 'recent';
-    const metrics = (snapshot.metrics && snapshot.metrics.length > 0) ? snapshot.metrics : FALLBACK_METRICS;
+    const allMetrics = (snapshot.metrics && snapshot.metrics.length > 0) ? snapshot.metrics : FALLBACK_METRICS;
+    // Hide tiles with no value at build time; the live hydrate still fills the rest.
+    const metrics = snapshot.available ? allMetrics.filter((m) => m.display && m.display !== '—') : allMetrics;
+    const buildAgeDays = snapshot.generatedAt
+        ? Math.floor((Date.now() - new Date(snapshot.generatedAt).getTime()) / 86_400_000)
+        : null;
+    const buildIsOld = buildAgeDays != null && Number.isFinite(buildAgeDays) && buildAgeDays >= 2;
 
     return (
         <section
@@ -111,7 +117,11 @@ export const TerminalSnapshotStrip: React.FC<TerminalSnapshotStripProps> = ({ cl
                     {snapshot.available ? (
                         <span>
                             Build snapshot {buildAsOf}
-                            <span className="ml-1 text-muted-foreground/80">· live hydrate when available</span>
+                            {buildIsOld && (
+                                <span className="ml-1 text-amber-400" data-testid="snapshot-age">
+                                    · {buildAgeDays} days old, values below refresh from the live feed when reachable
+                                </span>
+                            )}
                         </span>
                     ) : (
                         <span title={snapshot.reason ?? undefined}>Snapshot unavailable at build</span>

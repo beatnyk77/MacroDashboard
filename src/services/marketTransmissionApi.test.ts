@@ -61,4 +61,20 @@ describe('marketTransmissionApi', () => {
         const computed = Number((erp.forward_earnings_yield - erp.ten_year_yield).toFixed(2));
         expect(erp.erp).toBe(computed);
     });
+
+    it('flags the bundled static set as a fallback so the UI never shows it as live', async () => {
+        vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('offline'));
+        const data = await fetchMarketOverview();
+        expect(data._meta?.fallback).toBe(true);
+    });
+
+    it('does not flag a live server response as a fallback', async () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+            ok: true,
+            status: 200,
+            json: async () => ({ ...FALLBACK_MARKET_OVERVIEW, _meta: { source: 'finvizfinance', cached: false } }),
+        } as Response);
+        const data = await fetchMarketOverview();
+        expect(data._meta?.fallback).not.toBe(true);
+    });
 });

@@ -116,6 +116,8 @@ export interface MarketTransmissionOverview {
         cached?: boolean;
         source?: string;
         cached_at?: number;
+        /** true when the live API was unreachable and this is the bundled static reference set */
+        fallback?: boolean;
     };
 }
 
@@ -196,7 +198,7 @@ export const FALLBACK_MARKET_OVERVIEW: MarketTransmissionOverview = {
         ],
     },
     timestamp: Date.now() / 1000,
-    _meta: { source: "finvizfinance", cached: true },
+    _meta: { source: "static-reference", cached: true, fallback: true },
 };
 
 /**

@@ -1,0 +1,25 @@
+name: Daily Rebuild Hook
+
+# The homepage embeds a build-time telemetry snapshot (scripts/generate-terminal-snapshot.mjs),
+# so the site only shows fresh numbers after a rebuild. This fires the existing deploy hook
+# once a day, after the market-data ingestion (21:30 UTC Mon-Fri) has finished.
+# Needs the repo secret NETLIFY_BUILD_HOOK_URL. Without it the job exits cleanly and does nothing.
+on:
+  schedule:
+    - cron: '30 22 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger site rebuild
+        env:
+          HOOK: ${{ secrets.NETLIFY_BUILD_HOOK_URL }}
+        run: |
+          if [ -z "${HOOK:-}" ]; then
+            echo "::warning::NETLIFY_BUILD_HOOK_URL secret is not set, skipping rebuild"
+            exit 0
+          fi
+          curl -fsS -X POST -d '{}' "$HOOK"
