@@ -45,7 +45,7 @@ CREATE POLICY "Service role cb_calendar_checks" ON public.cb_calendar_checks FOR
 
 -- Seed: dates parsed from each bank's own published calendar on 2026-12-06 (the weekly job re-verifies them).
 INSERT INTO public.cb_meetings (bank_code, event_kind, meeting_start, decision_date, has_projections, date_basis, source_name, source_url, verified_at) 
-SELECT v.*, '2026-12-06T10:00:00Z'::timestamptz FROM (VALUES
+SELECT v.bank_code, v.event_kind, v.meeting_start::date, v.decision_date::date, v.has_projections, v.date_basis, v.source_name, v.source_url, '2026-12-06T10:00:00Z'::timestamptz FROM (VALUES
   ('FED', 'policy_decision', '2026-01-27', '2026-01-28', false, 'published', 'Federal Reserve, FOMC calendars', 'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm'),
   ('FED', 'policy_decision', '2026-03-17', '2026-03-18', true, 'published', 'Federal Reserve, FOMC calendars', 'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm'),
   ('FED', 'policy_decision', '2026-04-28', '2026-04-29', false, 'published', 'Federal Reserve, FOMC calendars', 'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm'),
@@ -123,7 +123,7 @@ ON CONFLICT (bank_code, event_kind, decision_date) DO NOTHING;
 -- PBoC has no meeting calendar. Its monthly event is the LPR fixing on the 20th (next weekday if weekend). Public holidays are not modelled.
 INSERT INTO public.cb_meetings (bank_code, event_kind, decision_date, has_projections, date_basis, source_name, source_url, verified_at)
 SELECT 'PBOC', 'lpr_fixing',
-  CASE EXTRACT(DOW FROM d) WHEN 6 THEN d + 2 WHEN 0 THEN d + 1 ELSE d END::date,
+  CASE EXTRACT(DOW FROM d::date) WHEN 6 THEN d::date + 2 WHEN 0 THEN d::date + 1 ELSE d::date END,
   false, 'rule_based', 'Rule: 20th of each month, next weekday if weekend (holidays not modelled)',
   'https://www.pbc.gov.cn/en/3688006/index.html', '2026-12-06T10:00:00Z'
 FROM generate_series('2026-12-20'::date, '2028-02-20'::date, interval '1 month') AS d
