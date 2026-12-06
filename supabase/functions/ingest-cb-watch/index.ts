@@ -6,14 +6,16 @@
 //   ?task=gold      official gold reserves in tonnes (IMF IRFCL) -> metric_observations
 //   ?task=calendar  weekly re-verify of cb_meetings against each bank's own published calendar
 //   ?task=all       rates + money + gold (default)
-// Reused, not duplicated: US_M2 (ingest-fred), IN_REPO_RATE (ingest-india-macro). India M3 has no free machine-readable
-// source wired yet, so it is absent rather than estimated.
+// Reused, not duplicated: US_M2 (ingest-fred), IN_REPO_RATE (ingest-india-macro). India M3 comes from RBI DBIE Table 6 via the
+// dbie.rbihub.in JSON mirror (fortnightly, labelled as republished).
 import { createClient } from '@supabase/supabase-js';
 import { serveIngest, IngestResult } from '../_shared/handler.ts';
 import {
   BOE_BANK_RATE_SERIES, BOE_M4EX_SERIES, BOJ_CALL_RATE_URL, BOJ_M2_URL, CHINADATA_BASE, CHINADATA_SERIES, CbwRow, ECB_M2_URL,
   FRED_RATE_SERIES, SourceOutcome, boeIadbUrl, fromBoeSeries, fromBojCallRate, fromBojM2, fromChinadata, fromEcbM2Csv,
   fromFredObservations, fromImfGold, imfGoldUrl, summarizeSources,
+  RBI_DBIE_M3_URL,
+  fromRbiDbieM3,
 } from './sources.ts';
 import { CALENDAR_SOURCES, PARSERS, ParsedMeeting, diffCalendar, htmlToText, pbocLprFixings } from './calendars.ts';
 
@@ -87,6 +89,7 @@ function moneyJobs(): Record<string, () => Promise<CbwRow[]>> {
       const from = `01/${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]}/${d.getUTCFullYear()}`;
       return fromBoeSeries('CBW_BOE_M4EX_MN_GBP', BOE_M4EX_SERIES, await (await get(boeIadbUrl(BOE_M4EX_SERIES, from))).text());
     },
+    'money:CBW_IN_M3_TRINR': async () => fromRbiDbieM3(await (await get(RBI_DBIE_M3_URL)).json(), new Date(monthsAgo(24)).toISOString().slice(0, 10)),
     'money:CBW_CN_M2_TRCNY': async () => fromChinadata(m2.metric_id, m2.slug, 'm2', await (await get(CHINADATA_BASE + m2.slug)).json()),
   };
 }

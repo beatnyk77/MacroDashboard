@@ -108,3 +108,20 @@ describe('calendar parsers', () => {
     expect(diffCalendar(['2026-12-09', '2027-01-27'], ['2026-12-09', '2027-01-26', '2025-01-01'], '2026-12-06')).toEqual({ added: ['2027-01-27'], removed_at_source: ['2027-01-26'], unchanged: 1 });
   });
 });
+
+import { fromRbiDbieM3 } from './sources.ts';
+describe('fromRbiDbieM3', () => {
+  const body = { units: 'Rupees crores', data: [
+    { date: '2026-10-15', values: { m3: 33300300 } },
+    { date: '2026-09-30', values: { m3: null } },
+    { date: '2020-01-31', values: { m3: 1000 } },
+  ] };
+  it('converts crore to trillion INR, skips nulls and old rows', () => {
+    const rows = fromRbiDbieM3(body, '2024-12-01');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ metric_id: 'CBW_IN_M3_TRINR', as_of_date: '2026-10-15', value: 333.003 });
+  });
+  it('throws when units change', () => {
+    expect(() => fromRbiDbieM3({ ...body, units: 'Rupees millions' }, '2024-12-01')).toThrow(/units/);
+  });
+});

@@ -144,6 +144,28 @@ export function fromBojM2(body: any): CbwRow[] {
   });
 }
 
+// ─── India M3 (RBI DBIE Table 6, Money stock measures) ─────────────────────────
+// Read from dbie.rbihub.in, the static JSON mirror of the RBI DBIE portal (the portal itself is a JS app
+// with no open API). Fortnightly, rupees crore. 1 crore = 10 million, so trillion INR = crore / 100,000.
+export const RBI_DBIE_M3_URL = 'https://dbie.rbihub.in/data/money-stock-measures.json';
+
+export function fromRbiDbieM3(body: any, sinceDate: string): CbwRow[] {
+  if (body?.units !== 'Rupees crores') throw new Error(`RBI DBIE M3: units changed to ${body?.units}`);
+  if (!Array.isArray(body?.data)) throw new Error('RBI DBIE M3: data array missing');
+  return body.data.flatMap((r: any) => {
+    const v = r?.values?.m3;
+    if (typeof r?.date !== 'string' || v === null || v === undefined || !Number.isFinite(Number(v)) || r.date < sinceDate) return [];
+    return [{
+      metric_id: 'CBW_IN_M3_TRINR',
+      as_of_date: r.date,
+      value: r4(Number(v) / 100_000),
+      provenance: 'api_live' as const,
+      source_ref: 'live_api:rbi_dbie:money-stock-measures.m3',
+      metadata: { republisher: 'dbie.rbihub.in', original_source: 'RBI DBIE Table 6', raw_crore: Number(v) },
+    }];
+  });
+}
+
 // ─── Broad money ─────────────────────────────────────────────────────────────
 
 /** ECB euro-area M2 stock, millions EUR, monthly. */
