@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { 
-    Globe, TrendingUp, Anchor,
+    Globe, TrendingUp, Anchor, Landmark,
     ShieldAlert, Database,
     Zap, Cpu, BarChart3, Compass, Library, GitCompare, Gauge
 } from 'lucide-react';
@@ -144,6 +144,18 @@ const labsList: LabItem[] = [
         methodology: 'Bilateral mining royalty benchmarks matched with food import security index dynamics.',
         primaryIndicators: ['Mining Royalty Benchmarks', 'Bilateral Debt Liabilities', 'Currency Volatility Thresholds', 'Food Import Dependence Index'],
         dataSource: 'AfDB / African Union / Comtrade',
+        status: 'Active'
+    },
+    {
+        id: 'central-bank-watch',
+        name: 'Central Bank Watch',
+        path: '/labs/central-bank-watch',
+        icon: <Landmark className="w-6 h-6 text-blue-400" />,
+        color: 'from-blue-400/10 to-blue-600/5 hover:border-blue-400/30',
+        description: 'Next decision dates, policy rates, a published Taylor-rule model rate, broad money and official gold for the Fed, ECB, BoJ, BoE, RBI and PBoC. No market odds. Every number shows its source and date.',
+        methodology: 'Official bank calendars re-verified weekly; rates from FRED and central bank APIs; gold from IMF IRFCL; model rate is a Taylor rule on public FRED inputs.',
+        primaryIndicators: ['Next Decision Date', 'Policy Rate vs Taylor Rule', 'Broad Money (M2 / M3 / M4ex)', 'Official Gold (tonnes)'],
+        dataSource: 'FRED / ECB / BoE / BoJ / RBI / IMF',
         status: 'Active'
     },
     {

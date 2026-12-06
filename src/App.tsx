@@ -73,6 +73,7 @@ const GovFinancialPositionLab = lazy(() =>
     import('@/pages/labs/GovFinancialPositionLab').then((module) => ({ default: module.GovFinancialPositionLab })),
 );
 const DeDollarizationGoldLab = lazy(() => import('@/pages/labs/DeDollarizationGoldLab').then(module => ({ default: module.DeDollarizationGoldLab })));
+const CentralBankWatch = lazy(() => import('@/pages/labs/CentralBankWatch').then(module => ({ default: module.CentralBankWatch })));
 const CentralBankGoldPurchases = lazy(() => import('@/pages/labs/CentralBankGoldPurchases').then(module => ({ default: module.CentralBankGoldPurchases })));
 const BricsTradeSettlement = lazy(() => import('@/pages/labs/BricsTradeSettlement').then(module => ({ default: module.BricsTradeSettlement })));
 const USTreasuryForeignHoldings = lazy(() => import('@/pages/labs/USTreasuryForeignHoldings').then(module => ({ default: module.USTreasuryForeignHoldings })));
@@ -176,6 +177,7 @@ function AppRoutes() {
                                         <Route path={trailRoute('/labs/india')} element={<Navigate to={trailRoute('/intel/india')} replace />} />
                                         <Route path={trailRoute('/labs/china')} element={<Navigate to={trailRoute('/intel/china')} replace />} />
                                         <Route path={trailRoute('/labs/de-dollarization-gold')} element={<DeDollarizationGoldLab />} />
+                                        <Route path={trailRoute('/labs/central-bank-watch')} element={<CentralBankWatch />} />
                                         <Route path={trailRoute('/labs/central-bank-gold-purchases')} element={<CentralBankGoldPurchases />} />
                                         <Route path={trailRoute('/labs/brics-trade-settlement')} element={<BricsTradeSettlement />} />
                                         <Route path={trailRoute('/labs/us-treasury-foreign-holdings')} element={<USTreasuryForeignHoldings />} />

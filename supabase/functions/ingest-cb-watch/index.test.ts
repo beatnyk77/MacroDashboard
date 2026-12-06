@@ -125,3 +125,21 @@ describe('fromRbiDbieM3', () => {
     expect(() => fromRbiDbieM3({ ...body, units: 'Rupees millions' }, '2024-12-01')).toThrow(/units/);
   });
 });
+
+import { computeFedTaylor, fromSepMedian } from './sources.ts';
+describe('computeFedTaylor', () => {
+  const pce = [{ date: '2025-10-01', value: '100' }, { date: '2026-10-01', value: '103' }];
+  const base = { corePce: pce, unrate: [{ date: '2026-10-01', value: '4.0' }], nrou: [{ date: '2026-07-01', value: '4.2' }], sepLongRun: [{ date: '2026-09-16', value: '3.2' }] };
+  it('applies the stated formula', () => {
+    const [r] = computeFedTaylor(base);
+    // r*=1.2, pi=3, 0.5*(3-2)=0.5, 2*(4.2-4.0)=0.4 -> 1.2+3+0.5+0.4 = 5.1
+    expect(r.value).toBe(5.1);
+    expect(r.metadata?.core_pce_yoy_pct).toBe(3);
+  });
+  it('throws on missing inputs', () => {
+    expect(() => computeFedTaylor({ ...base, nrou: [] })).toThrow();
+  });
+  it('maps SEP median rows', () => {
+    expect(fromSepMedian([{ date: '2028-01-01', value: '3.9' }])[0]).toMatchObject({ metric_id: 'CBW_FED_SEP_MEDIAN', value: 3.9 });
+  });
+});

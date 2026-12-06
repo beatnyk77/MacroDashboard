@@ -24,6 +24,7 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
     '/labs/africa-macro/',
     '/labs/brics-trade-settlement/',
     '/labs/central-bank-gold-purchases/',
+    '/labs/central-bank-watch/',
     '/labs/china-15th-fyp/',
     '/labs/de-dollarization-gold/',
     '/labs/energy-commodities/',

@@ -318,3 +318,65 @@ export function fromImfGold(body: any): CbwRow[] {
   for (const { rows } of picked.values()) out.push(...rows);
   return out;
 }
+
+// ─── Fed model rate (Taylor, balanced-approach variant) and SEP median path ──────────────
+// i = r* + pi + 0.5 (pi - 2) + 2 (u* - u)
+//   pi = core PCE inflation, 12-month change (FRED PCEPILFE); u = unemployment rate (UNRATE);
+//   u* = CBO long-run natural rate, quarterly (NROU); r* = FOMC longer-run median funds rate (FEDTARMDLR) less 2% target.
+// The 2 on the unemployment gap is an Okun's-law factor (output gap about 2 x unemployment gap) with a coefficient of 1 on the output gap.
+// This is a published rule evaluated on public inputs. It is not a forecast and not a market price.
+export const TAYLOR_FRED_IDS = { core_pce: 'PCEPILFE', unrate: 'UNRATE', nrou: 'NROU', sep_lr: 'FEDTARMDLR', sep_median: 'FEDTARMD' } as const;
+export const TAYLOR_FORMULA = 'i = r* + pi + 0.5 (pi - 2) + 2 (u* - u)';
+
+type Obs = { date: string; value: string };
+const num = (o: Obs): number => parseFloat(o.value);
+const valid = (obs: Obs[]): { date: string; v: number }[] =>
+  obs.map((o) => ({ date: o.date, v: num(o) })).filter((o) => /^\d{4}-\d{2}-\d{2}$/.test(o.date) && Number.isFinite(o.v)).sort((a, b) => a.date.localeCompare(b.date));
+
+export function computeFedTaylor(inputs: { corePce: Obs[]; unrate: Obs[]; nrou: Obs[]; sepLongRun: Obs[] }): CbwRow[] {
+  const pce = valid(inputs.corePce), un = valid(inputs.unrate), nr = valid(inputs.nrou), lr = valid(inputs.sepLongRun);
+  if (!pce.length || !un.length || !nr.length || !lr.length) throw new Error('Taylor inputs missing: a FRED series returned no data');
+  const pceBy = new Map(pce.map((o) => [o.date, o.v]));
+  const rows: CbwRow[] = [];
+  for (const u of un.slice(-12)) {
+    const [y, m] = u.date.split('-');
+    const prior = pceBy.get(`${Number(y) - 1}-${m}-01`);
+    const cur = pceBy.get(u.date);
+    if (cur === undefined || prior === undefined || prior <= 0) continue;
+    const nrouObs = [...nr].reverse().find((o) => o.date <= u.date);
+    const lrObs = [...lr].reverse().find((o) => o.date <= `${y}-${m}-28`);
+    if (!nrouObs || !lrObs) continue;
+    const pi = (cur / prior - 1) * 100;
+    const rStar = lrObs.v - 2;
+    const rate = rStar + pi + 0.5 * (pi - 2) + 2 * (nrouObs.v - u.v);
+    rows.push({
+      metric_id: 'CBW_FED_TAYLOR_RATE',
+      as_of_date: u.date,
+      value: Math.round(rate * 100) / 100,
+      provenance: 'api_live',
+      source_ref: 'computed:fred:taylor(PCEPILFE+UNRATE+NROU+FEDTARMDLR)',
+      metadata: {
+        formula: TAYLOR_FORMULA,
+        core_pce_yoy_pct: Math.round(pi * 100) / 100,
+        unemployment_pct: u.v,
+        natural_rate_pct: Math.round(nrouObs.v * 100) / 100,
+        r_star_pct: Math.round(rStar * 100) / 100,
+        r_star_basis: `FOMC longer-run median funds rate ${lrObs.v}% (SEP ${lrObs.date}) less 2% inflation target`,
+      },
+    });
+  }
+  if (!rows.length) throw new Error('Taylor: no month had all inputs');
+  return rows;
+}
+
+/** FOMC SEP median federal funds rate path (FRED FEDTARMD), one row per projection year-end. */
+export function fromSepMedian(observations: Obs[]): CbwRow[] {
+  return valid(observations).map((o) => ({
+    metric_id: 'CBW_FED_SEP_MEDIAN',
+    as_of_date: o.date,
+    value: o.v,
+    provenance: 'api_live' as const,
+    source_ref: 'live_api:fred:FEDTARMD',
+    metadata: { projection_year: o.date.slice(0, 4), note: 'FOMC Summary of Economic Projections, median, year-end' },
+  }));
+}

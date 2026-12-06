@@ -24,6 +24,7 @@ const terminalNavItems: NavItem[] = [
     { id: 'weekly-narrative', label: 'Weekly Narrative', path: '/weekly-narrative', icon: <FileText size={14} />, group: 'INTELLIGENCE' },
     { id: 'markets', label: 'Markets', path: '/labs', icon: <BarChart3 size={14} />, group: 'MARKETS' },
     { id: 'us-macro', label: 'US Fiscal & Rates', path: '/labs/us-macro-fiscal', icon: <Landmark size={14} />, group: 'MARKETS' },
+    { id: 'central-bank-watch', label: 'Central Banks', path: '/labs/central-bank-watch', icon: <Landmark size={14} />, group: 'MARKETS' },
     { id: 'commodities', label: 'Energy & Commodities', path: '/labs/energy-commodities', icon: <Anchor size={14} />, group: 'MARKETS' },
     { id: 'china', label: 'China', path: '/intel/china', icon: <TrendingUp size={14} />, group: 'REGIONS' },
     { id: 'india', label: 'India', path: '/intel/india', icon: <Globe size={14} />, group: 'REGIONS' },

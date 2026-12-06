@@ -3,6 +3,7 @@
 // ingest-cb-watch: data plumbing for the Central Bank Watch desk (Fed, ECB, BoJ, BoE, RBI, PBoC).
 //   ?task=rates     policy rates -> metric_observations
 //   ?task=money     broad money (M2 / M4ex) -> metric_observations
+//   ?task=model     Fed Taylor-rule rate (computed from FRED inputs) and SEP median path
 //   ?task=gold      official gold reserves in tonnes (IMF IRFCL) -> metric_observations
 //   ?task=calendar  weekly re-verify of cb_meetings against each bank's own published calendar
 //   ?task=all       rates + money + gold (default)
@@ -16,6 +17,9 @@ import {
   fromFredObservations, fromImfGold, imfGoldUrl, summarizeSources,
   RBI_DBIE_M3_URL,
   fromRbiDbieM3,
+  computeFedTaylor,
+  fromSepMedian,
+  TAYLOR_FRED_IDS,
 } from './sources.ts';
 import { CALENDAR_SOURCES, PARSERS, ParsedMeeting, diffCalendar, htmlToText, pbocLprFixings } from './calendars.ts';
 
@@ -94,6 +98,23 @@ function moneyJobs(): Record<string, () => Promise<CbwRow[]>> {
   };
 }
 
+function modelJobs(fredApiKey: string): Record<string, () => Promise<CbwRow[]>> {
+  const fred = async (id: string, limit: number): Promise<{ date: string; value: string }[]> => {
+    const url = `https://api.stlouisfed.org/fred/series/observations?series_id=${id}&api_key=${fredApiKey}&file_type=json&sort_order=desc&limit=${limit}`;
+    const body: any = await (await get(url)).json();
+    return body.observations ?? [];
+  };
+  return {
+    'model:CBW_FED_TAYLOR_RATE': async () => computeFedTaylor({
+      corePce: await fred(TAYLOR_FRED_IDS.core_pce, 40),
+      unrate: await fred(TAYLOR_FRED_IDS.unrate, 20),
+      nrou: await fred(TAYLOR_FRED_IDS.nrou, 200),
+      sepLongRun: await fred(TAYLOR_FRED_IDS.sep_lr, 12),
+    }),
+    'model:CBW_FED_SEP_MEDIAN': async () => fromSepMedian(await fred(TAYLOR_FRED_IDS.sep_median, 12)),
+  };
+}
+
 function goldJobs(): Record<string, () => Promise<CbwRow[]>> {
   return {
     'gold:imf_irfcl': async () => {
@@ -162,11 +183,12 @@ serveIngest('ingest-cb-watch', async (req: Request): Promise<IngestResult> => {
   }
 
   const fredApiKey = Deno.env.get('FRED_API_KEY') ?? '';
-  if ((task === 'rates' || task === 'all') && !fredApiKey) throw new Error('FRED_API_KEY is missing');
+  if ((task === 'rates' || task === 'model' || task === 'all') && !fredApiKey) throw new Error('FRED_API_KEY is missing');
 
   const outcomes: SourceOutcome[] = [];
   if (task === 'rates' || task === 'all') outcomes.push(...await runSources(supabase, rateJobs(fredApiKey), failures));
   if (task === 'money' || task === 'all') outcomes.push(...await runSources(supabase, moneyJobs(), failures));
+  if (task === 'model' || task === 'all') outcomes.push(...await runSources(supabase, modelJobs(fredApiKey), failures));
   if (task === 'gold' || task === 'all') outcomes.push(...await runSources(supabase, goldJobs(), failures));
 
   const { counts, empty, total } = summarizeSources(outcomes);
