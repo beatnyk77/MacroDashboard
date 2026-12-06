@@ -1,0 +1,45 @@
+name: Deploy Frontend (Cloudflare Pages)
+
+# Every push to main rebuilds the site (full build including prerender + SEO validation)
+# and publishes it to the Cloudflare Pages project "graphiquestor".
+# Replaces the manually-disabled deploy.yml, which never had a deploy step.
+# Repo secrets: CLOUDFLARE_API_TOKEN (Cloudflare Pages: Edit only), CLOUDFLARE_ACCOUNT_ID,
+# VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY (public build-time values).
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VITE_SUPABASE_URL: "${{ secrets.VITE_SUPABASE_URL }}"
+      VITE_SUPABASE_ANON_KEY: "${{ secrets.VITE_SUPABASE_ANON_KEY }}"
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Install Chrome for prerender
+        run: npx puppeteer browsers install chrome
+
+      - name: Build (sitemap, manifest, tsc, vite, prerender, SEO validation)
+        run: npm run build
+
+      - name: Publish to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}"
+          CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
+        run: npx --yes wrangler@4 pages deploy dist --project-name graphiquestor --branch main --commit-dirty=true

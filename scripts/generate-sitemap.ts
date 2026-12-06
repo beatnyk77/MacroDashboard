@@ -91,6 +91,7 @@ async function generateSitemap() {
     { url: '/labs/us-macro-fiscal', changefreq: 'weekly', lastmod: BUILD_DATE },
     { url: '/labs/de-dollarization-gold', changefreq: 'weekly', lastmod: BUILD_DATE },
     { url: '/labs/central-bank-gold-purchases', changefreq: 'weekly', lastmod: BUILD_DATE },
+    { url: '/labs/central-bank-watch', changefreq: 'weekly', lastmod: BUILD_DATE },
     { url: '/labs/brics-trade-settlement', changefreq: 'weekly', lastmod: BUILD_DATE },
     { url: '/labs/us-treasury-foreign-holdings', changefreq: 'weekly', lastmod: BUILD_DATE },
     { url: '/labs/petrodollar-decay-indicators', changefreq: 'weekly', lastmod: BUILD_DATE },
