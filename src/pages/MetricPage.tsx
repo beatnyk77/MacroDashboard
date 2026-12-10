@@ -186,6 +186,14 @@ const GenericMetricPage: React.FC<{ metricId: string }> = ({ metricId }) => {
     const latest = data?.latest;
     const series = data?.series ?? [];
     const observationFreshness = getStaleness(latest?.as_of_date, latest?.native_frequency ?? undefined);
+    // A page whose series has stopped updating should not be indexed: it still renders the
+    // last known value, and a search or answer engine quoting a years-old number as current
+    // is worse than no result at all. "overdue" is 3x the native cadence, the same rule the
+    // on-page freshness chip already uses. When the series resumes the page indexes again.
+    const obsAgeDays = latest?.as_of_date
+        ? Math.floor((Date.now() - new Date(latest.as_of_date).getTime()) / 86_400_000)
+        : 0;
+    const isOverdue = observationFreshness.state === 'overdue' || obsAgeDays > 400;
     const chipStatus = observationFreshness.state === 'fresh'
         ? dbStatusToChip(latest?.staleness_flag ?? null)
         : observationFreshness.state;
@@ -214,10 +222,15 @@ const GenericMetricPage: React.FC<{ metricId: string }> = ({ metricId }) => {
     return (
         <div data-prerender-await={metricId} data-prerender-ready="true" className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
             <SEOManager
-                title={`${title} | Live Metric`}
-                description={`Live GraphiQuestor metric ${metricId}: latest observation, history, source, cadence, and freshness state.`}
-                keywords={[metricId, title, latest.category ?? 'macro metric', 'live metric data']}
+                title={isOverdue
+                    ? `${title} — last observation ${latest.as_of_date ?? 'unavailable'} | GraphiQuestor`
+                    : `${title} | Live Metric`}
+                description={isOverdue
+                    ? `${title} (${metricId}) on GraphiQuestor: last observation ${latest.as_of_date ?? 'unavailable'}, ${latest.native_frequency ?? 'irregular'} series, source ${latest.source_name ?? latest.source_ref ?? 'internal pipeline'}. The series is overdue, so this page may not reflect current conditions.`
+                    : `GraphiQuestor metric ${metricId}: latest observation ${latest.as_of_date ?? 'unavailable'}, history, source ${latest.source_name ?? 'official source'}, cadence ${latest.native_frequency ?? 'not stated'}.`}
+                keywords={[metricId, title, latest.category ?? 'macro metric', 'metric data']}
                 canonical={`/metrics/${encodeURIComponent(metricId)}/`}
+                robots={isOverdue ? 'noindex, follow' : 'index, follow'}
                 jsonLd={{
                     '@context': 'https://schema.org',
                     '@type': 'Dataset',
@@ -225,6 +238,12 @@ const GenericMetricPage: React.FC<{ metricId: string }> = ({ metricId }) => {
                     description: `Latest and historical observations for ${metricId}.`,
                     variableMeasured: title,
                     temporalCoverage: latest.as_of_date ? `../${latest.as_of_date}` : undefined,
+                    dateModified: latest.last_updated_at ?? latest.as_of_date ?? undefined,
+                    distribution: {
+                        '@type': 'DataDownload',
+                        contentUrl: `https://graphiquestor.com/api/v1/metrics/${encodeURIComponent(metricId)}/export?format=csv`,
+                        encodingFormat: 'text/csv',
+                    },
                     creator: { '@type': 'Organization', name: 'GraphiQuestor', url: 'https://graphiquestor.com' },
                 }}
             />
@@ -235,7 +254,7 @@ const GenericMetricPage: React.FC<{ metricId: string }> = ({ metricId }) => {
             </nav>
 
             <header className="mb-8 border-b border-border pb-6">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-blue-400/80">{latest.category ?? 'Live Metric'}</div>
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-blue-400/80">{latest.category ?? 'Metric'}</div>
                 <h1 className="mt-3 text-3xl font-bold tracking-tight text-white">{title}</h1>
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                     <span className="font-mono text-2xl font-bold tabular-nums text-white">{formatMetricValue(latest.value, latest.unit_label)}</span>

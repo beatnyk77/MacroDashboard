@@ -20,10 +20,13 @@ export const DataHealthBanner: React.FC = () => {
     if (isLoading || !health || health.status === 'healthy') {
         return null;
     }
-    const lastIngestionMs = health.lastIngestionAt
+    // A pipeline can write a timestamp in the future (bad row, wrong clock). Treat that as
+    // unknown rather than printing a year that has not happened yet.
+    const rawIngestionMs = health.lastIngestionAt
         ? new Date(health.lastIngestionAt).getTime()
         : 0;
-    const ingestionAgeMs = now - lastIngestionMs;
+    const lastIngestionMs = rawIngestionMs > 0 && rawIngestionMs <= now ? rawIngestionMs : 0;
+    const ingestionAgeMs = lastIngestionMs > 0 ? now - lastIngestionMs : 0;
     const hoursSinceLastRefresh = ingestionAgeMs / (60 * 60 * 1000);
     const expectedLag = getExpectedLagHours();
 
@@ -96,10 +99,13 @@ export const DataFreshnessFooterChip: React.FC = () => {
     const [now] = React.useState(() => Date.now());
 
     if (isLoading || !health) return null;
-    const lastIngestionMs = health.lastIngestionAt
+    // A pipeline can write a timestamp in the future (bad row, wrong clock). Treat that as
+    // unknown rather than printing a year that has not happened yet.
+    const rawIngestionMs = health.lastIngestionAt
         ? new Date(health.lastIngestionAt).getTime()
         : 0;
-    const ingestionAgeMs = now - lastIngestionMs;
+    const lastIngestionMs = rawIngestionMs > 0 && rawIngestionMs <= now ? rawIngestionMs : 0;
+    const ingestionAgeMs = lastIngestionMs > 0 ? now - lastIngestionMs : 0;
     const hoursSinceRefresh = ingestionAgeMs / (60 * 60 * 1000);
     const expectedLag = getExpectedLagHours();
     const weekend = isMarketWeekend();
@@ -127,7 +133,10 @@ export const DataFreshnessFooterChip: React.FC = () => {
     // ── Case 3: Weekday, within expected lag window ──────────────────────
     if (hoursSinceRefresh <= expectedLag) {
         const lastLabel = lastIngestionMs > 0
-            ? new Date(lastIngestionMs).toUTCString().replace(':00 GMT', ' UTC').slice(0, -4).split(' ').slice(-2).join(' ')
+            ? new Date(lastIngestionMs).toLocaleString('en-GB', {
+                day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
+                hour12: false, timeZone: 'UTC',
+            }) + ' UTC'
             : 'recently';
         return (
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/15 text-blue-400/50 text-[11px] font-semibold uppercase tracking-wider">
