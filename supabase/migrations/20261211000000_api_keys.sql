@@ -1,14 +1,48 @@
 -- =====================================================
 -- API keys for the public REST API (/api/v1)
 -- =====================================================
--- Keys are stored as SHA-256 hashes only; the plaintext key is returned once by
--- the checkout verify function and never persisted. Validation, the daily quota
--- and the usage counter live in api_key_check() so the Cloudflare Pages Function
--- can authenticate with the public anon key and never needs a service key to
--- read this table.
+-- An older public.api_keys table already existed (id, user_id, api_key, tier,
+-- daily_quota, calls_used, created_at, updated_at). It stored the key itself in
+-- plaintext and carried table-level grants to anon and authenticated including
+-- INSERT, UPDATE, DELETE and TRUNCATE, with one SELECT policy scoped to
+-- auth.uid() = user_id. It held 0 rows when this migration was written, so there
+-- is nothing to carry across, and it is moved aside rather than dropped: no
+-- DELETE runs on it here.
+--
+-- The new design stores only a SHA-256 hash. Validation, the daily quota and the
+-- usage counter live in api_key_check() so a Cloudflare Pages Function can
+-- authenticate with the public anon key and never needs a service key.
 
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+begin;
 
+create extension if not exists pgcrypto;
+
+-- 1. Move the old plaintext table aside, if it is still under the live name.
+do $$
+begin
+  if exists (select 1 from information_schema.tables
+              where table_schema = 'public' and table_name = 'api_keys')
+     and not exists (select 1 from information_schema.tables
+              where table_schema = 'public' and table_name = 'api_keys_legacy_20261211')
+  then
+    alter table public.api_keys rename to api_keys_legacy_20261211;
+  end if;
+end $$;
+
+-- 2. The legacy table keeps its rows but no client role can reach it again.
+do $$
+begin
+  if exists (select 1 from information_schema.tables
+              where table_schema = 'public' and table_name = 'api_keys_legacy_20261211')
+  then
+    execute 'revoke all on public.api_keys_legacy_20261211 from anon, authenticated';
+    execute 'alter table public.api_keys_legacy_20261211 enable row level security';
+    execute 'drop policy if exists "Users can view their own API keys" on public.api_keys_legacy_20261211';
+    execute 'comment on table public.api_keys_legacy_20261211 is ''Retired 2026-12-11: plaintext API keys, 0 rows at retirement. Kept for the owner to inspect and drop. No client role has access.''';
+  end if;
+end $$;
+
+-- 3. The hashed table.
 CREATE TABLE IF NOT EXISTS public.api_keys (
   id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   key_hash              text NOT NULL UNIQUE,
@@ -104,3 +138,5 @@ REVOKE ALL ON FUNCTION public.api_key_check(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.api_key_check(text) TO anon, authenticated;
 
 COMMENT ON FUNCTION public.api_key_check(text) IS 'Validates an API key, enforces the daily quota and increments usage. Returns jsonb {valid, plan, limit, remaining, reason}.';
+
+commit;
