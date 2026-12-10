@@ -66,7 +66,14 @@ UPDATE public.metrics
    AND is_active IS DISTINCT FROM false;
 
 -- 4. zombie at-risk bound -------------------------------------------------
-CREATE OR REPLACE VIEW public.vw_corporate_zombie_stress_summary AS
+-- Dropped and recreated rather than CREATE OR REPLACE: the new definition adds
+-- two columns in the middle, and Postgres refuses to replace a view whose
+-- existing columns change position or name. No CASCADE, so if anything depends
+-- on this view the statement fails and the transaction aborts with nothing
+-- applied, which is the behaviour we want.
+DROP VIEW IF EXISTS public.vw_corporate_zombie_stress_summary;
+
+CREATE VIEW public.vw_corporate_zombie_stress_summary AS
 WITH active_issuers AS (
   SELECT id, cik, ticker, issuer_name, sector
   FROM public.sec_corporate_issuers
