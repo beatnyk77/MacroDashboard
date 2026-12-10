@@ -120,7 +120,7 @@ export async function listMetrics(
     env: ApiEnv,
     params: { country?: string | null; category?: string | null; limit?: number },
 ) {
-    const limit = Math.min(Math.max(params.limit ?? 50, 1), 339);
+    const limit = Math.min(Math.max(params.limit ?? 50, 1), 400);
     const query = new URLSearchParams({
         select: '*',
         order: 'metric_id.asc',

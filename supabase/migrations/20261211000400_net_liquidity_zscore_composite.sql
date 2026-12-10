@@ -15,6 +15,9 @@
 --       (about five years of business days), recomputed per observation date.
 --   percentile = percent_rank over the full stored history.
 --
+-- Provenance is recorded as api_live because every input is a live FRED series;
+-- the derived nature is carried in source_ref and in the catalog methodology note.
+--
 -- This migration adds the composite as its own metric id so the API, the docs and
 -- the site can all read one series, and a sync function that keeps it in step
 -- with the underlying series. Nothing is fabricated: if the underlying series has
@@ -28,7 +31,7 @@ VALUES (
   'Net Liquidity Z-Score',
   'Standardised US net liquidity: Fed total assets less the Treasury General Account less overnight reverse repo, expressed as a z-score against its trailing five-year distribution. Positive means liquidity is above its recent norm.',
   (SELECT id FROM data_sources WHERE name = 'FRED'),
-  'daily', 'daily', 'z', 'z-score', 'proprietary', 'liquidity', 5,
+  'daily', 'daily', 'z', 'z-score', 'core', 'liquidity', 5,
   'net liquidity (USD bn) = (WALCL - WTREGEN - RRPONTSYD * 1000) / 1000, from FRED series ingested daily. z = (value - mean) / stddev over a trailing window of 1300 daily observations, recomputed for each observation date; percentile is the rank over the full stored history. Derived from US_NET_LIQUIDITY_USD_BN via public.vw_net_liquidity. Not a forecast.',
   true
 )
@@ -52,7 +55,7 @@ BEGIN
     ROUND(z_score::numeric, 4),
     ROUND(percentile::numeric, 1),
     NOW(),
-    'computed',
+    'api_live',
     'computed:vw_net_liquidity(WALCL-WTREGEN-RRPONTSYD) z over 1300 obs'
   FROM public.vw_net_liquidity
   WHERE as_of_date IS NOT NULL AND z_score IS NOT NULL

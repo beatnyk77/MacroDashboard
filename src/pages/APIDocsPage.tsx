@@ -342,7 +342,7 @@ export const APIDocsPage = () => {
                             <ParamTable params={[
                                 { name: 'country',  type: 'string', required: false, description: 'ISO 3166-1 alpha-2 code (e.g. IN, US, CN)' },
                                 { name: 'category', type: 'string', required: false, description: 'Metric category — monetary, fiscal, external, activity' },
-                                { name: 'limit',    type: 'integer',required: false, description: 'Number of results. Default 50, max 339' },
+                                { name: 'limit',    type: 'integer',required: false, description: 'Number of results. Default 50, max 400' },
                             ]} />
                             <CodeBlock lang="bash" code={`curl -H "Authorization: Bearer $GQ_API_KEY" \\
   "https://graphiquestor.com/api/v1/metrics?country=IN"`} />
@@ -454,9 +454,15 @@ export const APIDocsPage = () => {
                             <CodeBlock lang="bash" code={`curl -H "Authorization: Bearer $GQ_API_KEY" \\
   "https://graphiquestor.com/api/v1/composite-scores"`} />
                             <CodeBlock lang="json" code={`{
-  "scores": {},
+  "scores": {
+    "gq_net_liquidity_zscore": {
+      "value": -0.976,
+      "label": "Net Liquidity Z-Score",
+      "regime": "Contracting",
+      "as_of": "2026-12-09T00:00:00Z"
+    }
+  },
   "missing": [
-    "gq_net_liquidity_zscore",
     "india_macro_composite",
     "gq_dedollarization_index",
     "g20_sovereign_stress_avg"
