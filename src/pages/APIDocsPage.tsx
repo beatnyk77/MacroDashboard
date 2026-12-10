@@ -30,26 +30,14 @@ const METRIC_REFERENCE: { id: string; label: string; source: string }[] = [
     { id: 'india_cpi_yoy',              label: 'India CPI YoY',                 source: 'MOSPI / FRED' },
     { id: 'india_gdp_yoy',              label: 'India GDP Growth YoY',          source: 'World Bank' },
     { id: 'india_fx_reserves_usd_bn',   label: 'India FX Reserves (USD bn)',    source: 'RBI DBIE' },
-    { id: 'india_cd_ratio',             label: 'Credit-Deposit Ratio',          source: 'RBI' },
-    { id: 'india_mfg_pmi',              label: 'India Manufacturing PMI',       source: 'S&P Global' },
-    { id: 'india_gst_collections',      label: 'GST Collections (₹ tn)',        source: 'Ministry of Finance' },
     { id: 'india_inr_usd',              label: 'INR/USD Exchange Rate',         source: 'RBI / Alpha Vantage' },
-    { id: 'india_10y_yield',            label: 'India 10Y G-Sec Yield',         source: 'RBI' },
-    { id: 'india_fiscal_deficit_gdp',   label: 'Fiscal Deficit (% GDP)',        source: 'CGA / RBI' },
-    { id: 'india_macro_composite',      label: 'India Macro Score',             source: 'GQ Proprietary' },
     { id: 'india_vix',                  label: 'India VIX',                     source: 'NSE' },
     { id: 'us_fed_funds_rate',          label: 'Fed Funds Rate',                source: 'FRED / Federal Reserve' },
     { id: 'us_cpi_yoy',                label: 'US CPI YoY',                    source: 'BLS / FRED' },
     { id: 'us_10y_yield',              label: 'US 10Y Treasury Yield',         source: 'FRED' },
-    { id: 'us_m2_yoy',                 label: 'US M2 Money Supply YoY',        source: 'FRED' },
     { id: 'us_dxy_index',              label: 'DXY Dollar Index',              source: 'Alpha Vantage' },
-    { id: 'global_net_liquidity',       label: 'Global Net Liquidity',          source: 'GQ Composite' },
-    { id: 'gq_net_liquidity_zscore',    label: 'Net Liquidity Z-Score',         source: 'GQ Proprietary' },
-    { id: 'gq_dedollarization_index',   label: 'De-Dollarization Index',        source: 'GQ Proprietary' },
-    { id: 'g20_sovereign_stress_avg',   label: 'G20 Sovereign Stress',          source: 'GQ Composite' },
-    { id: 'china_pmi_mfg',             label: 'China Manufacturing PMI',       source: 'NBS' },
-    { id: 'china_fx_reserves_usd_bn',   label: 'China FX Reserves (USD bn)',    source: 'SAFE' },
-    { id: 'gold_spot_usd',             label: 'Gold Spot Price (USD)',          source: 'Alpha Vantage' },
+    { id: 'china_fx_reserves_usd_bn',   label: 'China FX Reserves (USD mn)',    source: 'SAFE' },
+    { id: 'gold_spot_usd',             label: 'Gold Futures Price (USD/oz)',          source: 'Alpha Vantage' },
     { id: 'brent_crude_usd',           label: 'Brent Crude Oil (USD)',         source: 'EIA' },
     { id: 'PMI_US_MFG',               label: 'US Manufacturing PMI',          source: 'ISM / S&P Global' },
     { id: 'PMI_US_SERVICES',           label: 'US Services PMI',               source: 'ISM / S&P Global' },
@@ -60,8 +48,7 @@ const METRIC_REFERENCE: { id: string; label: string; source: string }[] = [
     { id: 'LABOR_WAGE_GROWTH_YOY',     label: 'Wage Growth (YoY %)',           source: 'BLS / FRED' },
     { id: 'LABOR_VACANCIES_JOLTS',     label: 'Job Vacancies (JOLTS)',         source: 'BLS / FRED' },
     { id: 'CAPITAL_FROM_TREASURIES_BN',label: 'Capital from Treasuries (bn USD)', source: 'GQ Composite' },
-    { id: 'CAPITAL_FROM_GOLD_ETF_BN',  label: 'Capital from Gold ETFs (bn USD)', source: 'GQ Composite' },
-    { id: 'BOP_CURRENT_ACCOUNT_GDP',   label: 'Current Account (% GDP)',       source: 'World Bank' },
+    { id: 'US_GOODS_SERVICES_TRADE_BALANCE_USD_MN', label: 'US Goods & Services Trade Balance (USD mn)', source: 'FRED BOPGSTB' },
     { id: 'BOP_RESERVES_MONTHS',       label: 'FX Reserves (months import cover)', source: 'World Bank' },
     { id: 'HOUSING_PRICE_INDEX',       label: 'Housing Price Index',           source: 'S&P Case-Shiller' },
     { id: 'HOUSING_MORTGAGE_RATE_30Y', label: '30Y Mortgage Rate (%)',         source: 'FRED' },
@@ -314,7 +301,7 @@ export const APIDocsPage = () => {
                         Institutional Macro Intelligence
                     </h1>
                     <p className="text-slate-400 text-base mb-10 max-w-2xl">
-                        270+ macro metrics. Time-series history. Regime signals and proprietary composite scores —
+                        339 macro metrics. Time-series history. Regime signals and proprietary composite scores —
                         with full methodology and provenance for every data point.
                     </p>
 
@@ -355,7 +342,7 @@ export const APIDocsPage = () => {
                             <ParamTable params={[
                                 { name: 'country',  type: 'string', required: false, description: 'ISO 3166-1 alpha-2 code (e.g. IN, US, CN)' },
                                 { name: 'category', type: 'string', required: false, description: 'Metric category — monetary, fiscal, external, activity' },
-                                { name: 'limit',    type: 'integer',required: false, description: 'Number of results. Default 50, max 270' },
+                                { name: 'limit',    type: 'integer',required: false, description: 'Number of results. Default 50, max 339' },
                             ]} />
                             <CodeBlock lang="bash" code={`curl -H "Authorization: Bearer $GQ_API_KEY" \\
   "https://graphiquestor.com/api/v1/metrics?country=IN"`} />
@@ -457,7 +444,7 @@ export const APIDocsPage = () => {
                             id="ep-composite"
                             method="GET"
                             path="/api/v1/composite-scores"
-                            description="All GraphiQuestor proprietary composite scores in a single call — net liquidity, India macro, de-dollarization, and G20 sovereign stress."
+                            description="GraphiQuestor composite scores in a single call. A score whose series is not published yet is listed in a `missing` array instead of being omitted, so a client can tell an unpublished score from a zero."
                         />
                         <div className="space-y-5">
                             <Note>
@@ -467,32 +454,13 @@ export const APIDocsPage = () => {
                             <CodeBlock lang="bash" code={`curl -H "Authorization: Bearer $GQ_API_KEY" \\
   "https://graphiquestor.com/api/v1/composite-scores"`} />
                             <CodeBlock lang="json" code={`{
-  "scores": {
-    "gq_net_liquidity_zscore": {
-      "value": 0.82,
-      "label": "Net Liquidity Z-Score",
-      "regime": "Expanding",
-      "as_of": "2026-06-03T00:00:00Z"
-    },
-    "india_macro_composite": {
-      "value": 67,
-      "label": "India Macro Score",
-      "regime": "Expansion",
-      "as_of": "2026-06-03T00:00:00Z"
-    },
-    "gq_dedollarization_index": {
-      "value": 42.1,
-      "label": "De-Dollarization Index",
-      "direction": "accelerating",
-      "as_of": "2026-06-03T00:00:00Z"
-    },
-    "g20_sovereign_stress_avg": {
-      "value": 61.4,
-      "label": "G20 Sovereign Stress",
-      "regime": "Elevated",
-      "as_of": "2026-06-03T00:00:00Z"
-    }
-  }
+  "scores": {},
+  "missing": [
+    "gq_net_liquidity_zscore",
+    "india_macro_composite",
+    "gq_dedollarization_index",
+    "g20_sovereign_stress_avg"
+  ]
 }`} />
                         </div>
                     </div>
@@ -512,20 +480,21 @@ export const APIDocsPage = () => {
   "https://graphiquestor.com/api/v1/india/summary"`} />
                             <CodeBlock lang="json" code={`{
   "as_of": "2026-06-03T00:00:00Z",
-  "macro_score": 67,
-  "regime": "Expansion",
+  "macro_score": null,
+  "regime": null,
   "metrics": {
-    "india_rbi_rate":           { "value": 6.50, "unit": "%" },
-    "india_cpi_yoy":            { "value": 4.31, "unit": "%" },
-    "india_gdp_yoy":            { "value": 7.20, "unit": "%" },
-    "india_fx_reserves_usd_bn": { "value": 665.4, "unit": "USD bn" },
-    "india_cd_ratio":           { "value": 80.2, "unit": "%" },
-    "india_mfg_pmi":            { "value": 58.1, "unit": "index" },
-    "india_gst_collections":    { "value": 1.92, "unit": "₹ tn" },
-    "india_inr_usd":            { "value": 83.4, "unit": "INR/USD" }
+    "india_rbi_rate":               { "value": null, "unit": "%" },
+    "india_cpi_yoy":                { "value": null, "unit": "%" },
+    "india_gdp_yoy":                { "value": null, "unit": "%" },
+    "india_fx_reserves_usd_bn":     { "value": null, "unit": "USD mn" },
+    "india_bank_credit_growth_yoy": { "value": null, "unit": "%" },
+    "india_policy_rate":            { "value": null, "unit": "%" },
+    "india_wpi_yoy":                { "value": null, "unit": "%" },
+    "india_iip_yoy":                { "value": null, "unit": "%" },
+    "india_inr_usd":                { "value": null, "unit": "INR per USD" }
   },
-  "credit_cycle_regime": "Downturn",
-  "rbi_intervention_posture": "Neutral"
+  "credit_cycle_regime": null,
+  "rbi_intervention_posture": null
 }`} />
                         </div>
                     </div>

@@ -14,7 +14,7 @@ export const onRequest: Handler<ApiEnv> = async ({ request, env }) => {
         const payload = await listMetrics(env, {
             country: url.searchParams.get('country'),
             category: url.searchParams.get('category'),
-            limit: clampInt(url.searchParams.get('limit'), 50, 1, 270),
+            limit: clampInt(url.searchParams.get('limit'), 50, 1, 339),
         });
         return json(payload, { headers: quotaHeaders(auth) });
     } catch (error) {

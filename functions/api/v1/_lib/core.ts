@@ -172,25 +172,23 @@ export function apiMetricId(liveId: string): string {
  * `mcp/graphiquestor/src/lib/metricAliases.ts`; the docs promise these ids and
  * the warehouse stores the live ones.
  */
+// Every entry resolves to an id that exists in vw_latest_metrics. Ids the docs
+// once promised but the warehouse has never stored (India credit-to-GDP ratio,
+// India manufacturing PMI, India GST collections, India 10Y yield, US M2 YoY,
+// net liquidity level, China manufacturing PMI, India fiscal deficit) are absent
+// on purpose: a mapping to a missing id answers 404 and reads as an outage
+// rather than as "not published".
 export const API_TO_LIVE: Record<string, string> = {
     india_rbi_rate: 'IN_REPO_RATE',
     india_cpi_yoy: 'IN_CPI_YOY',
     india_gdp_yoy: 'IN_GDP_GROWTH_YOY',
     india_fx_reserves_usd_bn: 'IN_FX_RESERVES',
-    india_cd_ratio: 'IN_CD_RATIO',
-    india_mfg_pmi: 'IN_MFG_PMI',
-    india_gst_collections: 'IN_GST_COLLECTIONS',
     india_inr_usd: 'USD_INR_RATE',
-    india_10y_yield: 'IN_10Y_YIELD',
-    india_fiscal_deficit_gdp: 'IN_FISCAL_DEFICIT_GDP',
     india_vix: 'IN_INDIA_VIX',
     us_fed_funds_rate: 'FED_FUNDS_RATE',
     us_cpi_yoy: 'US_CPI_YOY',
     us_10y_yield: 'UST_10Y_YIELD',
-    us_m2_yoy: 'US_M2_YOY',
     us_dxy_index: 'DXY_INDEX',
-    global_net_liquidity: 'NET_LIQUIDITY_BASE',
-    china_pmi_mfg: 'CN_MFG_PMI',
     china_fx_reserves_usd_bn: 'CN_FX_RESERVES',
     gold_spot_usd: 'GOLD_PRICE_USD',
     brent_crude_usd: 'OIL_BRENT_PRICE_USD',

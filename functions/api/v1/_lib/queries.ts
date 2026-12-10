@@ -120,7 +120,7 @@ export async function listMetrics(
     env: ApiEnv,
     params: { country?: string | null; category?: string | null; limit?: number },
 ) {
-    const limit = Math.min(Math.max(params.limit ?? 50, 1), 270);
+    const limit = Math.min(Math.max(params.limit ?? 50, 1), 339);
     const query = new URLSearchParams({
         select: '*',
         order: 'metric_id.asc',
@@ -305,9 +305,10 @@ const INDIA_SUMMARY_IDS = [
     'IN_CPI_YOY',
     'IN_GDP_GROWTH_YOY',
     'IN_FX_RESERVES',
-    'IN_CD_RATIO',
-    'IN_MFG_PMI',
-    'IN_GST_COLLECTIONS',
+    'IN_BANK_CREDIT_GROWTH_YOY',
+    'IN_POLICY_RATE',
+    'IN_WPI_YOY',
+    'IN_IIP_YOY',
     'USD_INR_RATE',
 ] as const;
 

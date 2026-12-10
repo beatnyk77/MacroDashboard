@@ -8,7 +8,7 @@ const BRAND = 'GraphiQuestor';
 export function apiDocsMeta(): { title: string; description: string } {
   return {
     title: `Macro Data REST API Docs | ${BRAND}`,
-    description: `REST API reference for ${BRAND}: 270+ institutional macro metrics, time-series history, regime signals, and composites for quant and agent integrations.`,
+    description: `REST API reference for ${BRAND}: 339 institutional macro metrics, time-series history, regime signals, and composites for quant and agent integrations.`,
   };
 }
 
