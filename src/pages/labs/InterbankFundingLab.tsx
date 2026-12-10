@@ -172,7 +172,7 @@ export const InterbankFundingLab: React.FC = () => {
 
           {/* High Yield OAS Spread */}
           <MetricCard
-            metric={hyOasMetric ?? undefined}
+            metric={hyOasMetric ? { ...hyOasMetric, value: hyOasBps as number } : undefined}
             label="US High Yield OAS Spread"
             value={hyOasBps != null ? `${Math.round(hyOasBps)} bps` : undefined}
             history={hyOasMetric?.history || []}
