@@ -323,6 +323,7 @@ export const GlossaryTermPage: React.FC = () => {
                             metricId={seo!.liveMetricId!}
                             label={seo!.liveMetricLabel ?? termData.term}
                             unit={seo!.liveMetricUnit}
+                            scale={seo!.liveMetricScale}
                         />
                     )}
 

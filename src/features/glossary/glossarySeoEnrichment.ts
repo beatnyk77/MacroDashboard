@@ -28,6 +28,12 @@ export interface GlossarySeoEnrichment {
     liveMetricId?: string;
     liveMetricLabel?: string;
     liveMetricUnit?: string;
+    /**
+     * Multiplier applied to the stored value before display, for series stored in a
+     * smaller unit than the label people read. IN_FX_RESERVES is stored in USD
+     * millions, so the panel needs 0.001 to print 631.72 $Bn rather than 631,719.84 $Bn.
+     */
+    liveMetricScale?: number;
 }
 
 export const GLOSSARY_SEO_ENRICHMENT: Record<string, GlossarySeoEnrichment> = {
@@ -103,6 +109,7 @@ export const GLOSSARY_SEO_ENRICHMENT: Record<string, GlossarySeoEnrichment> = {
         liveMetricId: 'IN_FX_RESERVES',
         liveMetricLabel: 'India FX Reserves (RBI)',
         liveMetricUnit: '$Bn',
+        liveMetricScale: 0.001,
         faqItems: [
             {
                 question: 'What are foreign exchange reserves used for?',

@@ -12,9 +12,11 @@ interface GlossaryMetricPanelProps {
     metricId: string;
     label: string;
     unit?: string;
+    /** Multiplier for series stored in a smaller unit than the label shown. */
+    scale?: number;
 }
 
-export const GlossaryMetricPanel: React.FC<GlossaryMetricPanelProps> = ({ metricId, label, unit = '' }) => {
+export const GlossaryMetricPanel: React.FC<GlossaryMetricPanelProps> = ({ metricId, label, unit = '', scale = 1 }) => {
     const { data: metric, isLoading } = useLatestMetric(metricId);
 
     if (isLoading) {
@@ -72,7 +74,7 @@ export const GlossaryMetricPanel: React.FC<GlossaryMetricPanelProps> = ({ metric
                             lineHeight: 1,
                         }}
                     >
-                        {metric.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                        {(metric.value * scale).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                         {unit && (
                             <Typography component="span" sx={{ fontSize: '1rem', ml: 0.5, color: 'text.secondary' }}>
                                 {unit}
