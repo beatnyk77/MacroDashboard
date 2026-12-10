@@ -314,7 +314,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
                                 {entry.name}
                             </span>
                             <span className="text-slate-100 font-mono font-semibold text-xs">
-                                {entry.name.includes('Value') ? `₹${(entry.value || 0).toFixed(2)}T` : entry.name.includes('%') ? `${(entry.value || 0).toFixed(2)}%` : (entry.value || 0).toFixed(2)}
+                                {entry.value == null ? '—' : entry.name.includes('Value') ? `₹${entry.value.toFixed(2)}T` : entry.name.includes('%') ? `${entry.value.toFixed(2)}%` : entry.value.toFixed(2)}
                             </span>
                         </div>
                     ))}

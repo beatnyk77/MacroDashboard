@@ -313,7 +313,7 @@ export const TreasuryBasisTradeLab: React.FC = () => {
               <div className="space-y-4 font-mono text-xs">
                 <div>
                   <div className="flex justify-between text-slate-300 mb-1">
-                    <span>FICC Sponsored Repo</span>
+                    <span>FICC Sponsored Repo <span className="text-muted-foreground/70">(static reference)</span></span>
                     <span className="text-cyan-400 font-bold">$980B (40%)</span>
                   </div>
                   <div className="w-full bg-secondary rounded-full h-2">
