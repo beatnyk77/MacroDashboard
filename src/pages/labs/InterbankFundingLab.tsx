@@ -2,7 +2,6 @@ import React from 'react';
 import { useLatestMetric } from '@/hooks/useLatestMetric';
 import { getStaleness } from '@/hooks/useStaleness';
 import { FreshnessChip } from '@/components/FreshnessChip';
-import { DataProvenanceBadge } from '@/components/DataProvenanceBadge';
 import { METRIC_IDS as MID } from '@/constants/metricIds';
 import {
   ArrowLeft,
@@ -22,23 +21,28 @@ import { LabPageHeader } from '@/components/LabPageHeader';
 import { TrailLink } from '@/components/TrailLink';
 
 export const InterbankFundingLab: React.FC = () => {
-  const { data: stressMetric } = useLatestMetric(MID.INTERBANK_CREDIT_STRESS_INDEX);
+  // No composite score. The four inputs are published separately so a reader can
+  // see each spread and each source. An index that multiplies a money-market
+  // spread by 2.5 and a credit spread by 0.2 has no external basis; the weights
+  // would be ours, not the market's.
   const { data: srfMetric } = useLatestMetric(MID.US_SRF_UTILIZATION_BN);
   const { data: bankCreditMetric } = useLatestMetric(MID.US_BANK_CREDIT_H8_YOY);
-  const { data: hyOasMetric } = useLatestMetric(MID.US_HY_CREDIT_OAS_BPS);
+  const { data: hyOasMetric } = useLatestMetric(MID.US_HY_OAS);
+  const { data: sofrOisMetric } = useLatestMetric(MID.SOFR_OIS_SPREAD);
 
-  const dataFreshness = getStaleness(stressMetric?.lastUpdated, stressMetric?.frequency);
-  const stressScore = typeof stressMetric?.value === 'number' && !isNaN(stressMetric.value) ? stressMetric.value : null;
+  // Freshness is the oldest input, not the newest. A page that stamps itself
+  // with today's date while a monthly input is two months old is the failure
+  // this desk exists to catch.
+  const inputTimestamps = [srfMetric?.lastUpdated, bankCreditMetric?.lastUpdated, hyOasMetric?.lastUpdated, sofrOisMetric?.lastUpdated]
+    .filter((value): value is string => typeof value === 'string' && value.length > 0)
+    .map((value) => new Date(value).getTime())
+    .filter((value) => !isNaN(value));
+  const oldestInput = inputTimestamps.length === 4 ? new Date(Math.min(...inputTimestamps)).toISOString() : null;
+  const dataFreshness = getStaleness(oldestInput, 'Monthly');
 
-  const getStressBadge = (score: number | null) => {
-    if (score === null) return { label: 'AWAITING OBSERVATION', bg: 'bg-slate-500/20 text-slate-400 border-slate-500/30' };
-    if (score > 70) return { label: 'SEVERE STRESS', bg: 'bg-rose-500/20 text-rose-400 border-rose-500/30' };
-    if (score > 50) return { label: 'ELEVATED STRAIN', bg: 'bg-amber-500/20 text-amber-400 border-amber-500/30' };
-    if (score > 30) return { label: 'MODERATE TIGHTENING', bg: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' };
-    return { label: 'BENIGN CONDITIONS', bg: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30' };
-  };
-
-  const badge = getStressBadge(stressScore);
+  // US_HY_OAS is stored as a percent (FRED BAMLH0A0HYM2 is quoted in percent);
+  // the desk quotes spreads in basis points, so convert once, here.
+  const hyOasBps = typeof hyOasMetric?.value === 'number' ? hyOasMetric.value * 100 : null;
 
   return (
     <>
@@ -94,7 +98,7 @@ export const InterbankFundingLab: React.FC = () => {
             badge="Institutional Liquidity Telemetry"
             badgeIcon={<Activity size={12} />}
             title={<>Interbank Credit & <span className="text-blue-400">Funding Stress</span></>}
-            status={<FreshnessChip status={dataFreshness.state} lastUpdated={stressMetric?.lastUpdated} />}
+            status={<FreshnessChip status={dataFreshness.state} lastUpdated={oldestInput ?? undefined} />}
             thesis="Surveillance of bank credit expansion, Standing Repo Facility (SRF) drawdown, High Yield credit spreads, and short-term interbank funding bottlenecks."
         >
           <DeskConceptPill
@@ -105,35 +109,30 @@ export const InterbankFundingLab: React.FC = () => {
             whatToWatch={[
               { label: "Standing Repo (SRF)", status: srfMetric && srfMetric.value > 1 ? 'critical' : 'normal', detail: "> $1B indicates acute wholesale cash scarcity" },
               { label: "Bank Credit (H.8)", status: bankCreditMetric && bankCreditMetric.value < 0 ? 'critical' : 'normal', detail: "Negative YoY growth signals real-economy credit contraction" },
-              { label: "High Yield OAS", status: hyOasMetric && hyOasMetric.value > 500 ? 'critical' : 'normal', detail: "> 500 bps signals recessionary corporate default distress" },
+              { label: "High Yield OAS", status: hyOasBps !== null && hyOasBps > 500 ? 'critical' : 'normal', detail: "> 500 bps signals recessionary corporate default distress" },
             ]}
           />
         </LabPageHeader>
 
         {/* Primary Metric Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-          {/* Stress Index Hero Card */}
-          <div className="p-6 bg-card/60 border border-border rounded-xl backdrop-blur-xl relative overflow-hidden">
-            <div className="flex justify-between items-start mb-4">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Credit Stress Index</span>
-              <span className={`px-2 py-0.5 text-[11px] font-bold rounded-full border ${badge.bg}`}>
-                {badge.label}
-              </span>
-            </div>
-            <div className="text-4xl font-bold text-white tracking-tight mb-2">
-              {stressScore !== null ? Math.round(stressScore) : '—'}{stressScore !== null && <span className="text-base text-muted-foreground font-normal"> / 100</span>}
-            </div>
-            <div className="w-full bg-white/5 h-2 rounded-full overflow-hidden mb-3">
-              <div
-                className="h-full bg-gradient-to-r from-emerald-500 via-amber-500 to-rose-500 transition-all duration-500"
-                style={{ width: `${stressScore ?? 0}%` }}
-              />
-            </div>
-            <p className="text-[11px] text-slate-400 font-normal leading-tight mb-3">
-              Normalized gauge synthesizing overnight money market spreads, SRF drawing, and credit risk.
-            </p>
-            <DataProvenanceBadge source="Fed / ICE BofA" methodology="Composite Index" />
-          </div>
+          {/* Money market spread, published raw instead of behind a composite */}
+          <MetricCard
+            metric={sofrOisMetric ?? undefined}
+            label="SOFR vs OIS Spread"
+            value={sofrOisMetric?.value != null ? `${sofrOisMetric.value.toFixed(1)} bps` : undefined}
+            history={sofrOisMetric?.history || []}
+            source="Federal Reserve / CME"
+            sourceRef={sofrOisMetric?.sourceRef || "FRED: SOFR minus OIS"}
+            provenance={sofrOisMetric?.provenance || "api_live"}
+            frequency={sofrOisMetric?.frequency || "Daily"}
+            lastUpdated={sofrOisMetric?.lastUpdated}
+            sublabel="Unsecured overnight funding premium over the risk-free rate"
+            takeaway="What banks pay to borrow cash unsecured overnight versus the expected policy rate."
+            conceptAnalogy="The price of trust between banks overnight. A few basis points is plumbing; a jump means lenders want collateral, not promises."
+            mainStreetImpact="A widening spread raises the cost of short-term funding that feeds credit cards, auto loans and business lines of credit."
+            thresholds="Benign < 5 bps | Watch 5-15 bps | Acute stress > 15 bps"
+          />
 
           {/* SRF Utilization */}
           <MetricCard
@@ -175,10 +174,10 @@ export const InterbankFundingLab: React.FC = () => {
           <MetricCard
             metric={hyOasMetric ?? undefined}
             label="US High Yield OAS Spread"
-            value={hyOasMetric?.value != null ? `${Math.round(hyOasMetric.value)} bps` : undefined}
+            value={hyOasBps != null ? `${Math.round(hyOasBps)} bps` : undefined}
             history={hyOasMetric?.history || []}
             source="ICE BofA Credit Index"
-            sourceRef={hyOasMetric?.sourceRef || "FRED: BAMLH0A0HYM2"}
+            sourceRef={hyOasMetric?.sourceRef || "FRED: BAMLH0A0HYM2 (stored as percent, shown in bps)"}
             provenance={hyOasMetric?.provenance || "api_live"}
             frequency={hyOasMetric?.frequency || "Daily"}
             lastUpdated={hyOasMetric?.lastUpdated}
