@@ -174,15 +174,47 @@ serveIngest('compute-daily-macro-signal', async (_req: Request): Promise<IngestR
     const getZ = (id: string) => Number(metrics.find((m: { metric_id: string; z_score: number }) => m.metric_id === id)?.z_score ?? 0);
 
     // ── 2. Compute signal ────────────────────────────────────────────────
+    // No placeholder inputs. This block used to inject 4.3% for the 10Y, 4.8% for
+    // the 2Y, 5bps for the SOFR-EFFR spread and 50 for the liquidity composite
+    // whenever a series was missing, and then published a scored brief built on
+    // those invented values. A missing input now means no brief for the day.
+    const num = (id: string): number | null => {
+      const raw = metrics.find((m: { metric_id: string; value: number }) => m.metric_id === id)?.value;
+      return raw == null || Number.isNaN(Number(raw)) ? null : Number(raw);
+    };
+    const znum = (id: string): number | null => {
+      const raw = metrics.find((m: { metric_id: string; z_score: number }) => m.metric_id === id)?.z_score;
+      return raw == null || Number.isNaN(Number(raw)) ? null : Number(raw);
+    };
+    const inputs = {
+      liquidityRegime: liq?.regime_label ?? null,
+      liquidityCompositeScore: liq?.composite_score == null ? null : Number(liq.composite_score),
+      liquidityWowPct: liq?.cb_aggregate_wow_pct == null ? null : Number(liq.cb_aggregate_wow_pct),
+      us10yYield: num('US_10Y_YIELD'),
+      us2yYield: num('US_2Y_YIELD'),
+      dxyZScore: znum('DXY_INDEX'),
+      sofrEffrSpreadBps: num('SOFR_EFFR_SPREAD_BPS'),
+      copperGoldZScore: znum('COPPER_GOLD_RATIO'),
+    };
+    const missing = Object.entries(inputs).filter(([, v]) => v === null).map(([k]) => k);
+    if (missing.length > 0) {
+      console.warn(`[compute-daily-macro-signal] no brief for ${today}, missing: ${missing.join(', ')}`);
+      return new Response(JSON.stringify({
+        skipped: true,
+        reason: 'missing_inputs',
+        signal_date: today,
+        missing,
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
     const signal = computeMacroSignal({
-      liquidityRegime: (liq?.regime_label ?? 'NEUTRAL') as 'EXPANDING' | 'NEUTRAL' | 'CONTRACTING',
-      liquidityCompositeScore: Number(liq?.composite_score ?? 50),
-      liquidityWowPct: Number(liq?.cb_aggregate_wow_pct ?? 0),
-      us10yYield: getVal('US_10Y_YIELD') || 4.3,
-      us2yYield: getVal('US_2Y_YIELD') || 4.8,
-      dxyZScore: getZ('DXY_INDEX'),
-      sofrEffrSpreadBps: getVal('SOFR_EFFR_SPREAD_BPS') || 5,
-      copperGoldZScore: getZ('COPPER_GOLD_RATIO'),
+      liquidityRegime: inputs.liquidityRegime as 'EXPANDING' | 'NEUTRAL' | 'CONTRACTING',
+      liquidityCompositeScore: inputs.liquidityCompositeScore as number,
+      liquidityWowPct: inputs.liquidityWowPct as number,
+      us10yYield: inputs.us10yYield as number,
+      us2yYield: inputs.us2yYield as number,
+      dxyZScore: inputs.dxyZScore as number,
+      sofrEffrSpreadBps: inputs.sofrEffrSpreadBps as number,
+      copperGoldZScore: inputs.copperGoldZScore as number,
     });
 
     const score_delta = prev ? Math.round((signal.score - prev.score) * 100) / 100 : 0;
@@ -234,9 +266,10 @@ serveIngest('compute-daily-macro-signal', async (_req: Request): Promise<IngestR
     const cbGoldYoY = getVal('CB_GOLD_NET');
     const cgZ = getZ('COPPER_GOLD_RATIO');
     const dxyZ = getZ('DXY_INDEX');
-    const us10y = getVal('US_10Y_YIELD') || 4.3;
-    const us2y = getVal('US_2Y_YIELD') || 4.8;
-    const slope = us10y - us2y;
+    // Rates are only compared when both are real observations.
+    const us10y = num('US_10Y_YIELD');
+    const us2y = num('US_2Y_YIELD');
+    const slope = us10y != null && us2y != null ? us10y - us2y : null;
     const liqRegime = (liq?.regime_label ?? 'NEUTRAL') as string;
 
     const contradictions: Array<{
@@ -270,12 +303,12 @@ serveIngest('compute-daily-macro-signal', async (_req: Request): Promise<IngestR
       });
     }
 
-    if (slope < -0.25 && liqRegime === 'EXPANDING') {
+    if (slope != null && slope < -0.25 && liqRegime === 'EXPANDING') {
       contradictions.push({
         contradiction_key: 'inverted_curve_expanding_liquidity',
         title: 'Inverted Curve + CB Easing',
         interpretation: 'Bond market pricing recession while CBs expand balance sheets. Watch IG/HY spread widening for resolution.',
-        severity: slope < -0.75 ? 'EXTREME' : 'NOTABLE',
+        severity: slope != null && slope < -0.75 ? 'EXTREME' : 'NOTABLE',
         metric_a: 'US_10Y_YIELD',
         metric_b: 'GLOBAL_CB_BALANCE_SHEET',
       });

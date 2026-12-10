@@ -40,7 +40,7 @@ export const GlobalLiquiditySection: React.FC = () => {
                             <MotionCard delay={0.2}>
                                 <MetricCard
                                     label="US M2 Money Stock"
-                                    value={formatMetric(m2?.value || 0, 'billion', { showUnit: false })}
+                                    value={m2?.value != null ? formatMetric(m2.value, 'billion', { showUnit: false }) : '—'}
                                     delta={m2?.delta !== null && m2?.delta !== undefined ? { value: formatDelta(m2.delta, { decimals: 1 }) || '—', period: m2?.deltaPeriod || 'MoM', trend: m2?.trend || 'neutral' } : undefined}
                                     status={m2?.status}
                                     history={m2?.history}
@@ -61,7 +61,7 @@ export const GlobalLiquiditySection: React.FC = () => {
                                 <MetricCard
                                     label="Global Net Liquidity"
                                     value={formatMetric(netLiq ? (netLiq.current_value / 1e3) : 0, 'trillion', { showUnit: false })}
-                                    delta={netLiq ? { value: formatDelta(netLiq.delta_pct, { decimals: 1, unit: '%' }) || '—', period: "WoW", trend: (netLiq.delta_pct || 0) > 0 ? 'up' : 'down' } : undefined}
+                                    delta={netLiq ? { value: formatDelta(netLiq.delta_pct, { decimals: 1, unit: '%' }) || '—', period: "WoW", trend: netLiq.delta_pct != null && netLiq.delta_pct > 0 ? 'up' : 'down' } : undefined}
                                     status={netLiq ? (netLiq.z_score > 1 ? 'danger' : netLiq.z_score < -1 ? 'warning' : 'safe') : undefined}
                                     suffix="T"
                                     isLoading={false}

@@ -62,7 +62,7 @@ const CustomTooltip = ({ active, payload, viewMode }: any) => {
                                 <div className="w-2 h-2 rounded-full bg-cyan-500"></div>
                                 Marketable excl. bills (Notes/Bonds/TIPS/FRN)
                             </span>
-                            <span className="text-slate-100 font-mono">${(dataPoint.couponMarketable ?? 0).toFixed(2)}T</span>
+                            <span className="text-slate-100 font-mono">{dataPoint.couponMarketable != null ? `$${dataPoint.couponMarketable.toFixed(2)}T` : '—'}</span>
                         </div>
                     ) : (
                         <>

@@ -145,12 +145,12 @@ export const RefiningCapacityCard: React.FC<RefiningCapacityCardProps> = ({ data
                     <div className="flex items-baseline justify-between">
                         <div>
                             <div className="text-5xl font-light text-white tracking-heading">
-                                {currentStats?.latest?.capacity_mbpd.toFixed(2) || '0.00'}
+                                {currentStats?.latest?.capacity_mbpd != null ? currentStats.latest.capacity_mbpd.toFixed(2) : '—'}
                                 <span className="text-xl text-muted-foreground ml-1">mbpd</span>
                             </div>
                             <div className={`flex items-center text-xs mt-1 ${currentStats?.isPositive ? 'text-emerald-400' : 'text-rose-400'}`}>
                                 {currentStats?.isPositive ? <TrendingUp className="h-3 w-3 mr-1" /> : <TrendingDown className="h-3 w-3 mr-1" />}
-                                {Math.abs(currentStats?.change || 0).toFixed(2)} mbpd vs prev
+                                {currentStats?.change != null ? `${Math.abs(currentStats.change).toFixed(2)} mbpd vs prev` : '—'}
                             </div>
                             <span className="text-xs text-muted-foreground">{currentStats?.label}</span>
                         </div>

@@ -312,7 +312,7 @@ export const CorporateDebtMaturityWall: React.FC = () => {
                             {formatUsdTrillions(data.find(d => d.bucket === '1–3Y')?.amount || 0)}
                         </div>
                         <p className="text-muted-foreground text-xs mt-1 font-mono">
-                            {(data.find(d => d.bucket === '1–3Y')?.percent || 0).toFixed(1)}% of total
+                            {data.find(d => d.bucket === '1–3Y')?.percent != null ? `${data.find(d => d.bucket === '1–3Y')!.percent.toFixed(1)}% of total` : '—'}
                         </p>
                     </div>
                 </div>
@@ -324,7 +324,7 @@ export const CorporateDebtMaturityWall: React.FC = () => {
                             &gt; 5 Year Duration
                         </div>
                         <div className="text-2xl md:text-3xl font-mono font-bold text-emerald-400 tracking-tight">
-                            ${(data.find(d => d.bucket === '>5Y')?.amount || 0).toFixed(2)}T
+                            {data.find(d => d.bucket === '>5Y')?.amount != null ? `$${data.find(d => d.bucket === '>5Y')!.amount.toFixed(2)}T` : '—'}
                         </div>
                         <p className="text-muted-foreground text-xs mt-1 font-mono">
                             Long-dated resilience

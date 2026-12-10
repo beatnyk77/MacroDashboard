@@ -61,7 +61,7 @@ export const GoldValuationStrip: React.FC = () => {
                         </div>
                     </div>
                     <span className="text-base md:text-lg font-bold text-foreground tracking-heading">
-                        GOLD ${gold?.value.toLocaleString() || '-'}
+                        GOLD {gold?.value != null ? `$${gold.value.toLocaleString()}` : '—'}
                     </span>
                 </div>
 
@@ -94,7 +94,7 @@ export const GoldValuationStrip: React.FC = () => {
                             </div>
                             <div className="flex items-center gap-2">
                                 <span className="text-sm md:text-base font-bold text-foreground">
-                                    {item.data?.current_value.toFixed(2) || '-'}
+                                    {item.data?.current_value != null ? item.data.current_value.toFixed(2) : '—'}
                                 </span>
                                 {item.data?.z_score !== undefined && (
                                     <span className={cn(

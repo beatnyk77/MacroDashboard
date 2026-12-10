@@ -132,7 +132,7 @@ const MetricRow: React.FC<MetricRowProps> = ({ data, color }) => {
                         isPositive ? "text-emerald-500" : "text-rose-500"
                     )}>
                         {isPositive ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                        {Math.abs(data.delta_yoy || 0).toFixed(1)}%
+                        {data.delta_yoy != null ? `${Math.abs(data.delta_yoy).toFixed(1)}%` : '—'}
                     </div>
                 </div>
 
