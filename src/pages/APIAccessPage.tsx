@@ -1,45 +1,71 @@
-import React, { useEffect } from 'react';
-import { Container, Typography, Box, Button, Grid } from '@mui/material';
-import { Zap, ShieldCheck, Database, ArrowRight, Lock, BookOpen } from 'lucide-react';
+import React, { useState } from 'react';
+import { Container, Typography, Box, Button, Grid, TextField, Alert } from '@mui/material';
+import { Zap, ShieldCheck, Database, ArrowRight, Lock, BookOpen, KeyRound } from 'lucide-react';
 import { m } from 'framer-motion';
 import { TrailLink as Link } from '@/components/TrailLink';
 import { SEOManager } from '@/components/SEOManager';
 import { apiAccessMeta } from '@/lib/seoTemplates';
 import { CHART_COLORS, alpha, WHITE_ALPHA } from '@/constants/chartDefaults';
+import {
+    CheckoutError,
+    createOrder,
+    loadRazorpayScript,
+    openCheckout,
+    verifyPayment,
+    type IssuedKey,
+} from '@/lib/apiCheckout';
 
-declare global {
-    interface Window {
-        Paddle: any;
-    }
-}
+type Phase = 'idle' | 'opening' | 'verifying' | 'done' | 'unavailable';
 
 export const APIAccessPage: React.FC = () => {
-    useEffect(() => {
-        const script = document.createElement('script');
-        script.src = 'https://cdn.paddle.com/paddle/v2/paddle.js';
-        script.async = true;
-        document.body.appendChild(script);
+    const [email, setEmail] = useState('');
+    const [phase, setPhase] = useState<Phase>('idle');
+    const [error, setError] = useState<string | null>(null);
+    const [issued, setIssued] = useState<IssuedKey | null>(null);
 
-        script.onload = () => {
-            if (window.Paddle) {
-                window.Paddle.Environment.set('sandbox');
-                window.Paddle.Setup({
-                    token: 'test_8928682b1356f91d84b80b0800d'
-                });
+    const busy = phase === 'opening' || phase === 'verifying';
+
+    const handleCheckout = async () => {
+        setError(null);
+        if (!email.includes('@')) {
+            setError('Enter the email address the API key should be issued to.');
+            return;
+        }
+
+        setPhase('opening');
+        try {
+            const order = await createOrder(email);
+            const loaded = await loadRazorpayScript();
+            if (!loaded) {
+                throw new CheckoutError('checkout_script_missing', 'The payment form could not load. Check your connection and try again.');
             }
-        };
-    }, []);
-
-    const handleCheckout = () => {
-        if (window.Paddle) {
-            window.Paddle.Checkout.open({
-                items: [
-                    {
-                        priceId: 'pri_01j_mock_quantum_28',
-                        quantity: 1
+            openCheckout({
+                order,
+                email,
+                onSuccess: async (response) => {
+                    setPhase('verifying');
+                    try {
+                        const key = await verifyPayment({ ...response, email });
+                        setIssued(key);
+                        setPhase('done');
+                    } catch (verifyError) {
+                        const message =
+                            verifyError instanceof CheckoutError
+                                ? verifyError.message
+                                : 'Payment went through but the key could not be issued. Email api@graphiquestor.com with your payment id.';
+                        setError(message);
+                        setPhase('idle');
                     }
-                ]
+                },
+                onDismiss: () => setPhase('idle'),
             });
+        } catch (checkoutError) {
+            if (checkoutError instanceof CheckoutError && checkoutError.code === 'checkout_unavailable') {
+                setPhase('unavailable');
+                return;
+            }
+            setError(checkoutError instanceof Error ? checkoutError.message : 'Could not start the checkout.');
+            setPhase('idle');
         }
     };
 
@@ -130,7 +156,7 @@ export const APIAccessPage: React.FC = () => {
                                 </div>
                                 <p className="text-xs font-semibold text-blue-400/60 uppercase tracking-wider mb-10">Standard Professional License</p>
 
-                                <ul className="space-y-4 mb-12">
+                                <ul className="space-y-4 mb-8">
                                     {[
                                         '10,000 requests per day',
                                         'Full historical data access',
@@ -143,25 +169,85 @@ export const APIAccessPage: React.FC = () => {
                                     ))}
                                 </ul>
 
-                                <Button
-                                    variant="contained"
-                                    fullWidth
-                                    onClick={handleCheckout}
-                                    sx={{
-                                        bgcolor: CHART_COLORS.west,
-                                        fontWeight: 700,
-                                        py: 2.5,
-                                        borderRadius: '1.5rem',
-                                        fontSize: '1rem',
-                                        boxShadow: `0 20px 40px -10px ${alpha(CHART_COLORS.west, 0.3)}`,
-                                        '&:hover': { bgcolor: CHART_COLORS.westDeep }
-                                    }}
-                                >
-                                    Get Quantum Access <ArrowRight size={18} className="ml-2" />
-                                </Button>
+                                {phase === 'done' && issued ? (
+                                    <Box sx={{ mb: 4 }}>
+                                        <Alert severity="success" sx={{ mb: 2, fontSize: '0.8rem' }}>
+                                            Payment received. Your API key is active until {new Date(issued.expires_at).toLocaleDateString()}.
+                                        </Alert>
+                                        <Box
+                                            component="code"
+                                            sx={{
+                                                display: 'block',
+                                                p: 2,
+                                                borderRadius: 2,
+                                                bgcolor: 'rgba(0,0,0,0.4)',
+                                                border: '1px solid rgba(255,255,255,0.1)',
+                                                fontFamily: "'Fira Code', monospace",
+                                                fontSize: '0.75rem',
+                                                color: '#93c5fd',
+                                                wordBreak: 'break-all',
+                                                mb: 1.5,
+                                            }}
+                                        >
+                                            {issued.api_key}
+                                        </Box>
+                                        <Typography sx={{ color: WHITE_ALPHA.dim, fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                                            {issued.warning} Send it as <code>Authorization: Bearer &lt;key&gt;</code> to https://graphiquestor.com/api/v1
+                                        </Typography>
+                                    </Box>
+                                ) : phase === 'unavailable' ? (
+                                    <Box sx={{ mb: 4 }}>
+                                        <Alert severity="info" sx={{ fontSize: '0.8rem' }}>
+                                            Card checkout is being switched on. To subscribe today, email{' '}
+                                            <a href="mailto:api@graphiquestor.com?subject=API%20subscription" className="underline">api@graphiquestor.com</a>{' '}
+                                            and we will send a payment link and your key.
+                                        </Alert>
+                                    </Box>
+                                ) : (
+                                    <Box sx={{ mb: 4 }}>
+                                        <TextField
+                                            fullWidth
+                                            size="small"
+                                            type="email"
+                                            label="Email for your API key"
+                                            value={email}
+                                            onChange={(event) => setEmail(event.target.value)}
+                                            disabled={busy}
+                                            sx={{
+                                                mb: 2,
+                                                '& .MuiInputBase-root': { bgcolor: 'rgba(0,0,0,0.3)', borderRadius: 2 },
+                                                '& .MuiInputLabel-root': { fontSize: '0.8rem' },
+                                            }}
+                                        />
+                                        <Button
+                                            variant="contained"
+                                            fullWidth
+                                            onClick={handleCheckout}
+                                            disabled={busy}
+                                            sx={{
+                                                bgcolor: CHART_COLORS.west,
+                                                fontWeight: 700,
+                                                py: 2.5,
+                                                borderRadius: '1.5rem',
+                                                fontSize: '1rem',
+                                                boxShadow: `0 20px 40px -10px ${alpha(CHART_COLORS.west, 0.3)}`,
+                                                '&:hover': { bgcolor: CHART_COLORS.westDeep }
+                                            }}
+                                        >
+                                            <KeyRound size={16} className="mr-2" />
+                                            {phase === 'opening' ? 'Opening secure checkout…' : phase === 'verifying' ? 'Confirming payment…' : 'Get Quantum Access'}
+                                            {!busy && <ArrowRight size={18} className="ml-2" />}
+                                        </Button>
+                                        {error && (
+                                            <Alert severity="error" sx={{ mt: 2, fontSize: '0.75rem' }}>
+                                                {error}
+                                            </Alert>
+                                        )}
+                                    </Box>
+                                )}
 
                                 <p className="mt-6 text-xs text-center text-terminal-dim font-semibold uppercase tracking-wider">
-                                    30-Day Money Back Guarantee • Secure Checkout by Paddle
+                                    30-Day Money Back Guarantee • Secure Checkout by Razorpay
                                 </p>
                             </div>
                         </m.div>
@@ -178,7 +264,10 @@ export const APIAccessPage: React.FC = () => {
                 </Box>
                 <Box sx={{ mt: 4, textAlign: 'center' }}>
                     <Typography variant="body2" sx={{ color: WHITE_ALPHA.dim, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-                        Need higher throughput? <Button sx={{ fontWeight: 700, color: 'white', textDecoration: 'underline' }}>Request Enterprise keys</Button>
+                        Need higher throughput?{' '}
+                        <Button component="a" href="mailto:api@graphiquestor.com?subject=Enterprise%20API%20keys" sx={{ fontWeight: 700, color: 'white', textDecoration: 'underline' }}>
+                            Request Enterprise keys
+                        </Button>
                     </Typography>
                 </Box>
             </Container>

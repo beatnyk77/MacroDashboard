@@ -1,3 +1,5 @@
+import { Handler, resolveMetricId } from '../../_lib/core';
+
 interface Env {
     VITE_SUPABASE_URL?: string;
     SUPABASE_URL?: string;
@@ -5,7 +7,7 @@ interface Env {
     SUPABASE_ANON_KEY?: string;
 }
 
-export const onRequest: PagesFunction<Env> = async (context) => {
+export const onRequest: Handler<Env> = async (context) => {
     const { request, env, params } = context;
     const url = new URL(request.url);
     const slug = params.slug as string;
@@ -23,8 +25,13 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     const supabaseUrl = env.VITE_SUPABASE_URL || env.SUPABASE_URL || 'https://debdriyzfcwvgrhzzzre.supabase.co';
     const supabaseKey = env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRlYmRyaXl6ZmN3dmdyaHp6enJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk0NDczOTAsImV4cCI6MjA4NTAyMzM5MH0.jhSYCXDWIScrRgVqt947i_ggAotYn_NN2qxFXQOhplc';
 
+    // The URL slug is the documented id (e.g. `india_rbi_rate`); the warehouse
+    // stores live ids (`IN_REPO_RATE`). Without this mapping the documented
+    // export URLs answered 200 with an empty array.
+    const metricId = resolveMetricId(slug);
+
     try {
-        const response = await fetch(`${supabaseUrl}/rest/v1/metric_observations?metric_id=eq.${slug}&select=as_of_date,value&order=as_of_date.desc`, {
+        const response = await fetch(`${supabaseUrl}/rest/v1/metric_observations?metric_id=eq.${encodeURIComponent(metricId)}&select=as_of_date,value&order=as_of_date.desc`, {
             headers: {
                 'apikey': supabaseKey,
                 'Authorization': `Bearer ${supabaseKey}`

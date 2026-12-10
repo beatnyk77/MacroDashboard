@@ -17,11 +17,11 @@ export const PrivacyPolicy = () => {
                 </Typography>
                 <Typography variant="h6">1. Data Collection</Typography>
                 <Typography paragraph>
-                    We collect minimal personal data required for billing and authentication via Paddle and Supabase.
+                    We collect minimal personal data required for billing and authentication via Razorpay and Supabase.
                 </Typography>
                 <Typography variant="h6">2. Third-Party Services</Typography>
                 <Typography paragraph>
-                    We use Paddle for payment processing and Supabase for authentication and database management.
+                    We use Razorpay for payment processing (card details are handled by Razorpay and never reach us) and Supabase for authentication and database management.
                 </Typography>
                 <Typography variant="h6">3. API Keys</Typography>
                 <Typography paragraph>

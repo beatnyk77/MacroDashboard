@@ -22,11 +22,14 @@ export default defineConfig({
       'supabase/functions/gsc-sync/*.test.ts',
       // ingest-eia-weekly keeps its pure helpers beside index.ts so _shared stays untouched (a _shared change redeploys every function)
       'supabase/functions/ingest-eia-weekly/*.test.ts',
+      // Cloudflare Pages Functions (the public REST API)
+      'functions/**/*.test.ts',
       'scripts/__tests__/*.{test,spec}.{ts,tsx}',
       'scripts/__tests__/**/*.{test,spec}.{ts,tsx}',
     ],
     environmentMatchGlobs: [
       ['supabase/**', 'node'],
+      ['functions/**', 'node'],
     ],
     testTimeout: 30000,
     pool: 'forks',

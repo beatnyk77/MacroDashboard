@@ -91,6 +91,7 @@ export const InstitutionalFooter: React.FC = () => {
                         <div className="flex items-center gap-4 xl:border-r xl:border-white/5 xl:pr-6">
                             <Link to="/terms" className="text-xs font-semibold uppercase tracking-wider text-terminal-dim hover:text-blue-400/80 transition-colors">Terms</Link>
                             <Link to="/privacy" className="text-xs font-semibold uppercase tracking-wider text-terminal-dim hover:text-blue-400/80 transition-colors">Privacy</Link>
+                            <Link to="/refunds" className="text-xs font-semibold uppercase tracking-wider text-terminal-dim hover:text-blue-400/80 transition-colors">Refunds</Link>
                         </div>
                         <Link
                             to="/about"

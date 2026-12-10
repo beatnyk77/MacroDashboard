@@ -29,6 +29,7 @@ const APIAccessPage = lazy(() => import('@/pages/APIAccessPage').then(module => 
 const APIDocsPage = lazy(() => import('@/pages/APIDocsPage').then(module => ({ default: module.APIDocsPage })));
 const TermsOfService = lazy(() => import('@/pages/TermsOfService').then(module => ({ default: module.TermsOfService })));
 const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy').then(module => ({ default: module.PrivacyPolicy })));
+const RefundPolicy = lazy(() => import('@/pages/RefundPolicy').then(module => ({ default: module.RefundPolicy })));
 const About = lazy(() => import('@/pages/About').then(module => ({ default: module.About })));
 const GlossaryIndexPage = lazy(() => import('@/pages/GlossaryIndexPage').then(module => ({ default: module.GlossaryIndexPage })));
 const GlossaryTermPage = lazy(() => import('@/pages/GlossaryTermPage').then(module => ({ default: module.GlossaryTermPage })));
@@ -135,6 +136,7 @@ function AppRoutes() {
                                         <Route path={trailRoute('/mcp')} element={<MCPIntelligencePage />} />
                                         <Route path={trailRoute('/terms')} element={<TermsOfService />} />
                                         <Route path={trailRoute('/privacy')} element={<PrivacyPolicy />} />
+                                        <Route path={trailRoute('/refunds')} element={<RefundPolicy />} />
                                         <Route path={trailRoute('/about')} element={<About />} />
                                         <Route path={trailRoute('/glossary')} element={<GlossaryIndexPage />} />
                                         <Route path={trailRoute('/glossary/:slug')} element={<GlossaryTermPage />} />

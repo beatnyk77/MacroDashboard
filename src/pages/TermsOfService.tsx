@@ -22,7 +22,9 @@ export const TermsOfService = () => {
                 </Typography>
                 <Typography variant="h6">2. Subscription & Payments</Typography>
                 <Typography paragraph>
-                    Payments are handled via Paddle. Subscriptions are billed monthly. You can cancel at any time.
+                    Payments are processed by Razorpay. Each payment buys 30 days of API access and does not renew
+                    automatically. Refunds and cancellation are covered by our{' '}
+                    <a href="/refunds">Refund &amp; Cancellation Policy</a>.
                 </Typography>
                 <Typography variant="h6">3. Professional Tier Quotas</Typography>
                 <Typography paragraph>
