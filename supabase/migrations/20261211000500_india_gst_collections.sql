@@ -17,7 +17,7 @@
 
 begin;
 
-INSERT INTO data_sources (name) VALUES ('GSTN')
+INSERT INTO data_sources (name, api_endpoint, auth_type) VALUES ('GSTN', 'https://www.gst.gov.in/newsandupdates', 'none')
 ON CONFLICT (name) DO NOTHING;
 
 INSERT INTO metrics (id, name, description, source_id, native_frequency, display_frequency, unit, unit_label, tier, category, expected_interval_days, methodology_note, is_active)

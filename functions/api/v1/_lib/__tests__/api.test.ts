@@ -223,6 +223,7 @@ describe('GET /api/v1/india/summary', () => {
         // reported is the real series this fixture does not carry.
         expect(payload.missing).toEqual([
             'india_gdp_yoy',
+            'india_gst_collections',
             'india_bank_credit_growth_yoy',
             'india_policy_rate',
             'india_wpi_yoy',

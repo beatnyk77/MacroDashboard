@@ -184,6 +184,7 @@ export const API_TO_LIVE: Record<string, string> = {
     india_gdp_yoy: 'IN_GDP_GROWTH_YOY',
     india_fx_reserves_usd_bn: 'IN_FX_RESERVES',
     india_inr_usd: 'USD_INR_RATE',
+    india_gst_collections: 'IN_GST_COLLECTIONS_INR_CR',
     india_bank_credit_growth_yoy: 'IN_BANK_CREDIT_GROWTH_YOY',
     india_policy_rate: 'IN_POLICY_RATE',
     india_wpi_yoy: 'IN_WPI_YOY',
