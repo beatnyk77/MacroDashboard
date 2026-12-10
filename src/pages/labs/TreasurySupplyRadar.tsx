@@ -1,4 +1,6 @@
 import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/lib/supabase';
 import { useLatestMetric } from '@/hooks/useLatestMetric';
 import { getStaleness } from '@/hooks/useStaleness';
 import { FreshnessChip } from '@/components/FreshnessChip';
@@ -37,12 +39,32 @@ export const TreasurySupplyRadar: React.FC = () => {
 
   const badge = getAbsorptionBadge(absorptionScore);
 
-  const auctionTailData = [
-    { tenor: '2-Year Note', btc: '2.74x', tail: '0.0 bps', indirect: '68.4%', dealer: '14.2%', date: '2026-08-25' },
-    { tenor: '5-Year Note', btc: '2.56x', tail: '+0.4 bps', indirect: '64.2%', dealer: '18.1%', date: '2026-08-26' },
-    { tenor: '10-Year Note', btc: '2.48x', tail: '+1.2 bps', indirect: '61.8%', dealer: '21.5%', date: '2026-08-12' },
-    { tenor: '30-Year Bond', btc: '2.39x', tail: '+1.8 bps', indirect: '59.3%', dealer: '24.8%', date: '2026-08-13' },
-  ];
+  // Auction results are read from us_treasury_auctions (TreasuryDirect, daily ingest).
+  // They used to be a hardcoded array with August dates sitting beside live tiles.
+  // There is no published "tail" field in the ingest, so tail renders as an em dash
+  // rather than a typed number.
+  const { data: auctionRows = [] } = useQuery({
+    queryKey: ['treasury-auctions-recent'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('us_treasury_auctions')
+        .select('auction_date, term, security_type, bid_to_cover, indirect_bidder_pct, primary_dealer_pct')
+        .in('security_type', ['Note', 'Bond'])
+        .order('auction_date', { ascending: false })
+        .limit(4);
+      if (error || !data) return [];
+      return data.map((row) => ({
+        tenor: `${row.term} ${row.security_type}`,
+        btc: row.bid_to_cover != null ? `${Number(row.bid_to_cover).toFixed(2)}x` : '—',
+        tail: '—',
+        indirect: row.indirect_bidder_pct != null ? `${Number(row.indirect_bidder_pct).toFixed(1)}%` : '—',
+        dealer: row.primary_dealer_pct != null ? `${Number(row.primary_dealer_pct).toFixed(1)}%` : '—',
+        date: String(row.auction_date).slice(0, 10),
+      }));
+    },
+    staleTime: 1000 * 60 * 10,
+  });
+  const auctionTailData = auctionRows;
 
   return (
     <>
@@ -237,6 +259,13 @@ export const TreasurySupplyRadar: React.FC = () => {
                     <td className="py-4 font-mono text-slate-400">{row.dealer}</td>
                   </tr>
                 ))}
+                {auctionTailData.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="py-6 text-xs text-muted-foreground">
+                      No Note or Bond auction results returned. Nothing is shown rather than a typed sample.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
