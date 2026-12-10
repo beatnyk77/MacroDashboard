@@ -56,7 +56,9 @@ export function useIranConflictImpact() {
             const geoRiskMultiplier = 1.0 + (osintCount / 100);
 
             // 4. Construct Resilience Metrics (1990 vs 2025)
-            // Values based on historical WB/RBI data and current projections
+            // Static, hand-entered comparison values drawn from World Bank and RBI series.
+            // They are history, not observations: nothing here updates, and the panel is
+            // labelled static in the UI so a reader cannot take them for current state.
             const resilienceMetrics = [
                 {
                     metric: 'FX Reserve Cover',

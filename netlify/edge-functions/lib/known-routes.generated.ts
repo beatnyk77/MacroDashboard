@@ -64,6 +64,7 @@ export const APP_ROUTE_PATTERNS: readonly string[] = [
     '/metrics/:id/history/:snapshotId/',
     '/og-card/:kind/:slug/',
     '/privacy/',
+    '/refunds/',
     '/regime-digest/',
     '/regime-digest/:year/:month/',
     '/subscribe/confirm/',

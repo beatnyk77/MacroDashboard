@@ -219,7 +219,7 @@ export const IranConflictImpactMonitor: React.FC = () => {
                         <div className="flex justify-between items-start mb-4">
                             <div className="flex items-center gap-2">
                                 <History className="text-purple-400" size={18} />
-                                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">1990 vs 2025 Baseline</span>
+                                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">1990 vs 2025 Baseline (static, hand-entered)</span>
                             </div>
                         </div>
 
