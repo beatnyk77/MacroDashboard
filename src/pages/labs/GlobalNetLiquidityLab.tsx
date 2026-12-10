@@ -29,20 +29,9 @@ export const GlobalNetLiquidityLab: React.FC = () => {
   const impulse13w = typeof impulse13wMetric?.value === 'number' && !isNaN(impulse13wMetric.value) ? impulse13wMetric.value : null;
   const impulse26w = typeof impulse26wMetric?.value === 'number' && !isNaN(impulse26wMetric.value) ? impulse26wMetric.value : null;
 
-  const cbDecomposition = [
-    { cb: 'Federal Reserve (Fed)', localBalance: '$6.85T', fxRate: '1.00', usdBalance: '$6.85T', delta30d: '-$38.4B', stance: 'Quantitative Tightening ($60B/mo)', color: 'text-cyan-400' },
-    { cb: 'European Central Bank (ECB)', localBalance: '€6.42T', fxRate: '1.082', usdBalance: '$6.95T', delta30d: '-$24.2B', stance: 'APP Runoff & PEPP Reinvestment', color: 'text-blue-400' },
-    { cb: 'Bank of Japan (BOJ)', localBalance: '¥752.4T', fxRate: '143.5', usdBalance: '$5.24T', delta30d: '+$14.8B', stance: 'Tapering JGB Purchases / Normalizing', color: 'text-amber-400' },
-    { cb: 'People’s Bank of China (PBOC)', localBalance: '¥42.8T', fxRate: '7.12', usdBalance: '$6.01T', delta30d: '+$62.5B', stance: 'Targeted Easing & MLF Injections', color: 'text-emerald-400' },
-  ];
+  // Both tables below were hardcoded number arrays presented as live decomposition.
+  // Removed 11 Dec 2026; the panels render a withdrawal notice instead.
 
-  const crossAssetSensitivities = [
-    { asset: 'S&P 500 (SPX)', beta: '0.84', expansionReturn: '+18.4% Ann.', contractionReturn: '-6.2% Ann.', sensitivity: 'Very High' },
-    { asset: 'Bitcoin (BTC)', beta: '1.68', expansionReturn: '+84.2% Ann.', contractionReturn: '-32.5% Ann.', sensitivity: 'Extreme Beta' },
-    { asset: 'Gold (XAU/USD)', beta: '0.71', expansionReturn: '+14.6% Ann.', contractionReturn: '+4.2% Ann.', sensitivity: 'Defensive Anchor' },
-    { asset: 'US High Yield (HYG)', beta: '0.62', expansionReturn: '+9.2% Ann.', contractionReturn: '-2.8% Ann.', sensitivity: 'High' },
-    { asset: 'Commodities (BCOM)', beta: '0.55', expansionReturn: '+11.8% Ann.', contractionReturn: '-8.4% Ann.', sensitivity: 'Moderate' },
-  ];
 
   return (
     <>
@@ -245,18 +234,15 @@ export const GlobalNetLiquidityLab: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {cbDecomposition.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-slate-800/30 transition-colors">
-                    <td className={`py-2.5 px-3 font-bold ${row.color}`}>{row.cb}</td>
-                    <td className="py-2.5 px-3 text-slate-200">{row.localBalance}</td>
-                    <td className="py-2.5 px-3 text-slate-400">{row.fxRate}</td>
-                    <td className="py-2.5 px-3 text-white font-bold">{row.usdBalance}</td>
-                    <td className={`py-2.5 px-3 font-bold ${row.delta30d.startsWith('+') ? 'text-emerald-400' : 'text-rose-400'}`}>
-                      {row.delta30d}
-                    </td>
-                    <td className="py-2.5 px-3 text-slate-400">{row.stance}</td>
-                  </tr>
-                ))}
+                <tr>
+                  <td colSpan={6} className="py-6 px-3 text-xs text-muted-foreground leading-relaxed">
+                    Withdrawn. The Big-4 balance-sheet decomposition on this page was hand-entered, undated, and
+                    converted at typed FX rates (Fed $6.85T, ECB EUR 6.42T at 1.082, BoJ JPY 752.4T at 143.5,
+                    PBoC CNY 42.8T at 7.12). Those were not observations, and they did not reconcile with the live
+                    global net liquidity figure above. The decomposition returns when each central bank's balance
+                    sheet is wired to its own source with a stated FX convention and an as-of date.
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -284,15 +270,14 @@ export const GlobalNetLiquidityLab: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {crossAssetSensitivities.map((item, i) => (
-                  <tr key={i} className="hover:bg-slate-800/30 transition-colors">
-                    <td className="py-2.5 px-3 font-bold text-white">{item.asset}</td>
-                    <td className="py-2.5 px-3 text-cyan-400 font-bold">{item.beta}</td>
-                    <td className="py-2.5 px-3 text-emerald-300 bg-emerald-500/5">{item.expansionReturn}</td>
-                    <td className="py-2.5 px-3 text-rose-300 bg-rose-500/5">{item.contractionReturn}</td>
-                    <td className="py-2.5 px-3 text-slate-400">{item.sensitivity}</td>
-                  </tr>
-                ))}
+                <tr>
+                  <td colSpan={5} className="py-6 px-3 text-xs text-muted-foreground leading-relaxed">
+                    Withdrawn. The liquidity betas and regime returns in this matrix (SPX 0.84 beta, BTC 1.68,
+                    +18.4% / -6.2% annualised and so on) were typed in with no regression behind them. They are
+                    not estimates from data and they are not labelled as such. The matrix returns only with a
+                    documented regression, its window, and its standard errors.
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>
