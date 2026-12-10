@@ -36,6 +36,11 @@ export const FxCarryMatrixLab: React.FC = () => {
 
   const badge = getUnwindBadge(unwindRiskScore);
 
+  // Static reference snapshot, hand-entered, NOT an observation series. The live
+  // US policy rate on this page reads 3.88% as of 01 Nov 2026; the US row below
+  // still says 4.33 because nothing updates it. It is labelled as static so it
+  // cannot be read as live, and it should be replaced by a wired series.
+  const G7_MATRIX_AS_OF = 'hand-entered reference, 2024';
   const g7MatrixData = [
     { country: 'United States', code: 'US', policyRate: 4.33, cpiYoY: 2.7, realRate: 1.63, stance: 'Restrictive' },
     { country: 'United Kingdom', code: 'UK', policyRate: 4.75, cpiYoY: 2.6, realRate: 2.15, stance: 'Restrictive' },
@@ -127,7 +132,7 @@ export const FxCarryMatrixLab: React.FC = () => {
           {/* 3M EUR/USD Basis Swap */}
           <MetricCard
             label="3M EUR/USD Basis Swap"
-            value={eurBasisMetric ? `${eurBasisMetric.value.toFixed(1)} bps` : '-18.4 bps'}
+            value={eurBasisMetric ? `${eurBasisMetric.value.toFixed(1)} bps` : undefined}
             history={eurBasisMetric?.history || []}
             source="OTC Swap Markets"
             sublabel="Premium for borrowing USD against EUR collateral"
@@ -136,7 +141,7 @@ export const FxCarryMatrixLab: React.FC = () => {
           {/* 3M JPY/USD Basis Swap */}
           <MetricCard
             label="3M JPY/USD Basis Swap"
-            value={jpyBasisMetric ? `${jpyBasisMetric.value.toFixed(1)} bps` : '-42.8 bps'}
+            value={jpyBasisMetric ? `${jpyBasisMetric.value.toFixed(1)} bps` : undefined}
             history={jpyBasisMetric?.history || []}
             source="OTC Swap Markets"
             sublabel="Cross-currency basis discount for Yen-denominated funding"
@@ -145,7 +150,7 @@ export const FxCarryMatrixLab: React.FC = () => {
           {/* US Policy Rate */}
           <MetricCard
             label="US Policy Rate (Fed Funds)"
-            value={usRateMetric ? `${usRateMetric.value.toFixed(2)}%` : '4.33%'}
+            value={usRateMetric ? `${usRateMetric.value.toFixed(2)}%` : undefined}
             history={usRateMetric?.history || []}
             source="Federal Reserve Board"
             sublabel="Target upper limit of the Federal Funds Rate"
@@ -159,7 +164,7 @@ export const FxCarryMatrixLab: React.FC = () => {
               <Sliders className="text-emerald-400" size={24} />
               <div>
                 <h2 className="text-xl font-bold text-white uppercase tracking-heading">G7 Real Policy Rate Matrix</h2>
-                <p className="text-xs text-muted-foreground font-medium">Policy rate minus 12-Month trailing CPI inflation across major central bank regimes</p>
+                <p className="text-xs text-muted-foreground font-medium">Policy rate minus 12-Month trailing CPI inflation across major central bank regimes. {G7_MATRIX_AS_OF} — static reference, not live data.</p>
               </div>
             </div>
             <span className="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">

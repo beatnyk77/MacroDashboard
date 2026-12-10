@@ -67,7 +67,7 @@ export const RBIFXDefenseMonitor: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border border-b border-border bg-muted/40">
                 <MetricCard
                     title="Headline FX Reserves"
-                    value={`$${(latest.fx_reserves_bn || 0).toFixed(1)}B`}
+                    value={latest.fx_reserves_bn != null ? `$${latest.fx_reserves_bn.toFixed(1)}B` : undefined}
                     delta={`${reservesDelta > 0 ? '+' : ''}${reservesDelta.toFixed(1)}B`}
                     trend={reservesDelta > 0 ? 'up' : 'down'}
                     icon={<Shield className="w-5 h-5 text-emerald-400" />}
@@ -75,15 +75,15 @@ export const RBIFXDefenseMonitor: React.FC = () => {
                 />
                 <MetricCard
                     title="Net Forward Book"
-                    value={`$${(latest.forward_book_net_bn || 0).toFixed(1)}B`}
-                    subtext={(latest.forward_book_net_bn || 0) < 0 ? "Net Short (Selling)" : "Net Long (Buying)"}
+                    value={latest.forward_book_net_bn != null ? `$${latest.forward_book_net_bn.toFixed(1)}B` : undefined}
+                    subtext={latest.forward_book_net_bn == null ? 'No observation' : latest.forward_book_net_bn < 0 ? "Net Short (Selling)" : "Net Long (Buying)"}
                     icon={<ArrowRightLeft className="w-5 h-5 text-cyan-400" />}
-                    colorClass={(latest.forward_book_net_bn || 0) < 0 ? "text-rose-400" : "text-cyan-400"}
+                    colorClass={latest.forward_book_net_bn != null && latest.forward_book_net_bn < 0 ? "text-rose-400" : "text-cyan-400"}
                 />
                 <MetricCard
                     title="REER Valuation Premium"
-                    value={`${(latest.valuation_premium || 0).toFixed(1)} pts`}
-                    subtext={`REER: ${(latest.reer_40 || 0).toFixed(1)} | NEER: ${(latest.neer_40 || 0).toFixed(1)}`}
+                    value={latest.valuation_premium != null ? `${latest.valuation_premium.toFixed(1)} pts` : undefined}
+                    subtext={latest.reer_40 == null && latest.neer_40 == null ? 'No observation' : `REER: ${latest.reer_40 != null ? latest.reer_40.toFixed(1) : '—'} | NEER: ${latest.neer_40 != null ? latest.neer_40.toFixed(1) : '—'}`}
                     icon={<Globe className="w-5 h-5 text-fuchsia-400" />}
                     colorClass="text-fuchsia-400"
                 />
@@ -244,7 +244,7 @@ const CustomTooltip = (props: TerminalChartTooltipProps) => (
     <TerminalChartTooltip
         {...props}
         valueFormatter={(value, name) =>
-            name.includes('REER') || name.includes('NEER') ? Number(value || 0).toFixed(1) : `$${Number(value || 0).toFixed(1)}B`
+            value == null ? '—' : name.includes('REER') || name.includes('NEER') ? Number(value).toFixed(1) : `$${Number(value).toFixed(1)}B`
         }
     />
 );

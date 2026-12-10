@@ -46,8 +46,8 @@ export const TreasurySnapshotSection: React.FC = () => {
                 <Grid item xs={12} md={4}>
                     <MetricCard
                         label="Net Monthly Issuance"
-                        value={netSupply?.value !== undefined ? (netSupply.value / 1e9) : 0}
-                        delta={netSupply?.delta !== null ? { value: formatNumber((netSupply?.delta || 0) / 1e9, { decimals: 1 }), period: netSupply?.deltaPeriod || 'MoM', trend: netSupply?.trend || 'neutral' } : undefined}
+                        value={netSupply?.value !== undefined ? (netSupply.value / 1e9) : undefined}
+                        delta={netSupply?.delta != null ? { value: formatNumber(netSupply.delta / 1e9, { decimals: 1 }), period: netSupply?.deltaPeriod || 'MoM', trend: netSupply?.trend || 'neutral' } : undefined}
                         status={netSupply?.status}
                         history={netSupply?.history}
                         prefix="$"
@@ -77,9 +77,9 @@ export const TreasurySnapshotSection: React.FC = () => {
                         frequency="Monthly"
                         zScoreWindow="Institutional Baseline"
                         stats={[
-                            { label: 'Long-term Median', value: '28.4%' },
-                            { label: 'All-time High', value: '34.2% (2023)' },
-                            { label: 'All-time Low', value: '18.1% (2011)' }
+                            { label: 'Long-term Median (static)', value: '28.4%' },
+                            { label: 'All-time High (static)', value: '34.2% (2023)' },
+                            { label: 'All-time Low (static)', value: '18.1% (2011)' }
                         ]}
                     />
                 </Grid>
