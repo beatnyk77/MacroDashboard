@@ -37,7 +37,7 @@ const CATEGORIES = [
         label: 'Balance of Payments',
         icon: Scale,
         color: CHART_COLORS.violet,
-        metrics: ['BOP_CURRENT_ACCOUNT_GDP', 'BOP_RESERVES_MONTHS', 'BOP_SHORT_TERM_DEBT_GDP']
+        metrics: ['US_GOODS_SERVICES_TRADE_BALANCE_USD_MN', 'BOP_RESERVES_MONTHS', 'BOP_SHORT_TERM_DEBT_GDP']
     },
     {
         id: 'housing_cycles',
@@ -67,7 +67,7 @@ const METRIC_LABELS: Record<string, { label: string, unit: string }> = {
     CAPITAL_FROM_GOLD_ETF_BN: { label: 'Gold ETF Flows', unit: 'bn USD' },
     INFLATION_HEADLINE_YOY: { label: 'Headline Inflation', unit: 'YoY %' },
     INFLATION_CORE_YOY: { label: 'Core Inflation', unit: 'YoY %' },
-    BOP_CURRENT_ACCOUNT_GDP: { label: 'Current Account', unit: '% GDP' },
+    US_GOODS_SERVICES_TRADE_BALANCE_USD_MN: { label: 'Goods & Services Trade Balance', unit: 'USD mn' },
     BOP_RESERVES_MONTHS: { label: 'FX Reserves', unit: 'm cover' },
     BOP_SHORT_TERM_DEBT_GDP: { label: 'Short-Term Debt', unit: '% GDP' },
     HOUSING_PRICE_INDEX: { label: 'Housing Price Index', unit: 'idx' },

@@ -217,11 +217,16 @@ describe('GET /api/v1/india/summary', () => {
 
         expect(payload.metrics.india_rbi_rate.value).toBe(6);
         expect(payload.metrics.india_fx_reserves_usd_bn).toMatchObject({ value: 631.7, unit: 'USD bn' });
+        // The four series the docs used to promise but the warehouse never
+        // stored (credit-to-GDP, manufacturing PMI, GST collections, 10Y yield)
+        // are no longer requested at all, so they cannot appear here. What is
+        // reported is the real series this fixture does not carry.
         expect(payload.missing).toEqual([
             'india_gdp_yoy',
-            'india_cd_ratio',
-            'india_mfg_pmi',
-            'india_gst_collections',
+            'india_bank_credit_growth_yoy',
+            'india_policy_rate',
+            'india_wpi_yoy',
+            'india_iip_yoy',
             'india_inr_usd',
         ]);
         expect(payload.as_of).toBe('2026-12-10');

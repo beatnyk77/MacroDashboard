@@ -22,7 +22,7 @@ const METRIC_LABELS: Record<string, string> = {
     'INFLATION_REGIME_SCORE': 'Inflation Regime (Index)',
 
     // Balance of Payments
-    'BOP_CURRENT_ACCOUNT_GDP': 'Current Account (% GDP)',
+    'US_GOODS_SERVICES_TRADE_BALANCE_USD_MN': 'US Goods & Services Trade Balance (USD mn)',
     'BOP_RESERVES_MONTHS': 'FX Reserves (months of import cover)',
     'BOP_SHORT_TERM_DEBT_GDP': 'Short-Term Debt (% GDP)',
     'BOP_VULNERABILITY_SCORE': 'BOP Vulnerability (Index)',

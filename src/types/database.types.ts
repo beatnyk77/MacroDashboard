@@ -7557,6 +7557,12 @@ export type Database = {
         Args: { metric_name: string; target_val: number; window_days?: number }
         Returns: number
       }
+      // Resolves a renamed metric id through public.metric_aliases and returns
+      // the input unchanged when it is not an alias. Migration 20261211000200.
+      resolve_metric_id: {
+        Args: { p_id: string }
+        Returns: string
+      }
       calculate_zscore: {
         Args: { metric_name: string; target_val: number; window_days?: number }
         Returns: number

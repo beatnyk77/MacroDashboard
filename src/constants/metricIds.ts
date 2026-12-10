@@ -156,7 +156,7 @@ export const HOUSING_INDICATORS = {
 // ── BOP / Capital Flows ───────────────────────────────────────────────────────
 
 export const BOP_METRICS = {
-  BOP_CURRENT_ACCOUNT_GDP:                 'BOP_CURRENT_ACCOUNT_GDP',
+  US_GOODS_SERVICES_TRADE_BALANCE_USD_MN:  'US_GOODS_SERVICES_TRADE_BALANCE_USD_MN',
   BOP_RESERVES_MONTHS:                     'BOP_RESERVES_MONTHS',
   BOP_SHORT_TERM_DEBT_GDP:                 'BOP_SHORT_TERM_DEBT_GDP',
   BOP_VULNERABILITY_SCORE:                 'BOP_VULNERABILITY_SCORE',
