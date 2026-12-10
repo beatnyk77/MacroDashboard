@@ -208,11 +208,24 @@ async function ingestDeskAInterbankMetrics(supabase: SupabaseClient, fredApiKey:
                             sourceRef = 'live_api:fred:WORAL';
                         }
                         if (s.id === 'US_BANK_CREDIT_H8_YOY') {
-                            const prev12mObs = data.observations[idx + 12];
-                            const prevVal = prev12mObs ? parseFloat(prev12mObs.value) : NaN;
-                            if (isNaN(prevVal) || prevVal <= 0) return null;
-                            finalVal = Math.round(((val - prevVal) / prevVal) * 10000) / 100; // 12M YoY %
-                            sourceRef = 'FRED: BUSLOANS (12M % Change)';
+                            // Prior year is looked up by date, not by an index offset. The
+                            // offset version wrote -431.93% for Oct 2026 where the series
+                            // actually grew 11.27%, because the raw index counts rows that
+                            // the map has already skipped. A year-over-year credit growth
+                            // outside +/-100% is a unit or index error, so it is refused
+                            // rather than stored.
+                            const byDate = new Map<string, number>();
+                            for (const o of data.observations as Array<{ date: string; value: string }>) {
+                                const v = parseFloat(o.value);
+                                if (!isNaN(v)) byDate.set(String(o.date), v);
+                            }
+                            const [obsYear, obsMonth] = String(obs.date).split('-');
+                            const prevVal = byDate.get(`${Number(obsYear) - 1}-${obsMonth}-01`);
+                            if (prevVal == null || !(prevVal > 0)) return null;
+                            const yoy = ((val - prevVal) / prevVal) * 100;
+                            if (!Number.isFinite(yoy) || Math.abs(yoy) > 100) return null;
+                            finalVal = Math.round(yoy * 100) / 100; // 12M YoY %
+                            sourceRef = 'FRED: BUSLOANS (12M % Change, prior year by date)';
                         }
 
                         return {
