@@ -247,13 +247,17 @@ export const GlobalLiquidityMonitor: React.FC = () => {
                 </Grid>
                 <Grid item xs={12} lg={2.4}>
                     <MotionCard delay={0.5}>
+                        {/* Composite score removed 11 Dec 2026: written by nothing in this
+                            repository, components in mixed units, one input a constant 7.5
+                            flow series, bands at +/-15 against a value near zero. Inputs
+                            are shown in the cards to the left. */}
                         <IndicatorCard
-                            label="Composite Score"
-                            value={data.composite_score}
-                            delta={data.composite_wow_pct}
+                            label="Central Bank Balances"
+                            value={data.cb_aggregate}
+                            delta={data.cb_aggregate_wow_pct}
                             icon={<Gauge size={18} />}
                             data={data.trailing_history}
-                            dataKey="risk" // Using risk as proxy for sparkline if score history not fully backfilled
+                            dataKey="cb"
                             color={currentRegimeColor}
                         />
                     </MotionCard>
@@ -264,13 +268,11 @@ export const GlobalLiquidityMonitor: React.FC = () => {
             <Box sx={{ mt: 3, pt: 2, borderTop: 1, borderColor: 'divider' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                     <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>LIQUIDITY REGIME</Typography>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>CORRELATION: HIGH (LIQUIDITY, DEBT WALL)</Typography>
+                    {/* The 'CORRELATION: HIGH (LIQUIDITY, DEBT WALL)' label was typed, not computed, and removed. */}
                 </Box>
-                <Box sx={{ height: 8, bgcolor: 'action.hover', borderRadius: 1, overflow: 'hidden', display: 'flex' }}>
-                    <Box sx={{ width: '33.33%', height: '100%', bgcolor: data.composite_score < -15 ? 'error.main' : alpha(CHART_COLORS.stress, 0.2) }} />
-                    <Box sx={{ width: '33.33%', height: '100%', bgcolor: data.composite_score >= -15 && data.composite_score <= 15 ? 'warning.main' : alpha(CHART_COLORS.gold, 0.2) }} />
-                    <Box sx={{ width: '33.33%', height: '100%', bgcolor: data.composite_score > 15 ? 'success.main' : alpha(CHART_COLORS.expansion, 0.2) }} />
-                </Box>
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                    Composite score retired: it had no writer in this codebase and its inputs are shown above.
+                </Typography>
             </Box>
         </Box>
     );
