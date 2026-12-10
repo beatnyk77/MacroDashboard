@@ -341,12 +341,12 @@ export const MarketTransmissionModule: React.FC<MarketTransmissionModuleProps> =
                                 <span
                                     className={cn(
                                         "text-xs font-mono font-bold",
-                                        (breadthData?.high_low_ratio ?? 0.34) >= 1.0
+                                        (breadthData?.high_low_ratio ?? null) !== null && (breadthData!.high_low_ratio as number) >= 1.0
                                             ? "text-emerald-400"
                                             : "text-rose-400"
                                     )}
                                 >
-                                    {(breadthData?.high_low_ratio ?? 0.34).toFixed(2)}x
+                                    {breadthData?.high_low_ratio != null ? `${breadthData.high_low_ratio.toFixed(2)}x` : '—'}
                                 </span>
                             </div>
                             <div className="flex items-center gap-2 mt-2">

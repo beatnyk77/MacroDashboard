@@ -100,7 +100,7 @@ export const TICChoroplethMap: React.FC<TICChoroplethMapProps> = ({ data, metric
                                 (hoveredCountry.yoy_pct_change || 0) > 0 ? " text-emerald-400" : " text-rose-400"
                             )}>
                                 {(hoveredCountry.yoy_pct_change || 0) > 0 ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
-                                {Math.abs(hoveredCountry.yoy_pct_change || 0).toFixed(1)}%
+                                {hoveredCountry.yoy_pct_change != null ? `${Math.abs(hoveredCountry.yoy_pct_change).toFixed(1)}%` : '—'}
                             </div>
                         </div>
                     </div>

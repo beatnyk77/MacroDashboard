@@ -61,19 +61,19 @@ export const CurrencyWarsMonitor: React.FC = () => {
                     {/* Primary Metrics */}
                     <MetricMiniCard
                         label="Policy Divergence"
-                        value={`${latest?.divergence?.toFixed(0) || 0} bps`}
+                        value={latest?.divergence != null ? `${latest.divergence.toFixed(0)} bps` : '—'}
                         sub="Fed - RBI"
                         icon={<Zap size={14} className="text-blue-400" />}
                     />
                     <MetricMiniCard
                         label="USD/INR Spot"
-                        value={`₹${latest?.usd_inr?.toFixed(2) || 0}`}
+                        value={latest?.usd_inr != null ? `₹${latest.usd_inr.toFixed(2)}` : '—'}
                         sub="Real-time FRED"
                         icon={<ArrowRightLeft size={14} className="text-emerald-400" />}
                     />
                     <MetricMiniCard
                         label="Pressure Score"
-                        value={(latest?.composite_pressure ?? latest?.pressure ?? 0).toFixed(1)}
+                        value={latest?.composite_pressure != null ? latest.composite_pressure.toFixed(1) : latest?.pressure != null ? latest.pressure.toFixed(1) : '—'}
                         sub="Composite Index"
                         icon={<AlertCircle size={14} className="text-rose-400" />}
                     />
@@ -212,7 +212,7 @@ export const CurrencyWarsMonitor: React.FC = () => {
                     <InsightCard
                         title="Rupee Pressure"
                         description="Composite index (0-100) measuring flow intensity, volatility, and EM relative weakness. Scores >70 indicate elevated RBI intervention risk."
-                        value={latest?.composite_pressure ?? latest?.pressure ?? 0}
+                        value={latest?.composite_pressure ?? latest?.pressure ?? undefined}
                         trend={(latest?.composite_pressure ?? latest?.pressure ?? 0) > 70 ? 'critical' : 'stable'}
                     />
                 </div>

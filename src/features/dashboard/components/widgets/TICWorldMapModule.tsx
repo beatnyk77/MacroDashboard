@@ -129,7 +129,7 @@ export const TICWorldMapModule: React.FC = () => {
                                     (h.yoy_pct_change || 0) > 0 ? " text-emerald-400" : " text-rose-400"
                                     )}>
                                     {(h.yoy_pct_change || 0) > 0 ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
-                                    {Math.abs(h.yoy_pct_change || 0).toFixed(1)}%
+                                    {h.yoy_pct_change != null ? `${Math.abs(h.yoy_pct_change).toFixed(1)}%` : '—'}
                                 </div>
                             </div>
                         </div>
