@@ -198,7 +198,7 @@ async function buildChinaDebtSection(supabase: SupabaseClient) {
             : "China Debt Stack — Range-Bound Surveillance";
 
     const summary = icebergVal && centralPct && consHigh
-        ? `Official central government debt at ${centralPct.toFixed(0)}% GDP masks a consolidated public sector balance sheet of ${consHigh.toFixed(0)}% GDP (IMF Article IV range). Iceberg ratio ${icebergVal.toFixed(2)}× with nominal GDP growth at ${fmt.pct(cnGdp[0]?.value ?? 0)}. LGFV rollover and land fiscal dependence remain the primary domestic transmission channels.`
+        ? `Official central government debt at ${centralPct.toFixed(0)}% GDP masks a consolidated public sector balance sheet of ${consHigh.toFixed(0)}% GDP (IMF Article IV range). Iceberg ratio ${icebergVal.toFixed(2)}× with nominal GDP growth at ${cnGdp[0]?.value != null ? fmt.pct(cnGdp[0].value) : 'an unpublished rate'}. LGFV rollover and land fiscal dependence remain the primary domestic transmission channels.`
         : "China public sector debt telemetry is updating from IMF Article IV, BIS credit, and PBOC liquidity inputs. Composite indices refresh weekly via compute-china-debt-signals.";
 
     const watch_items = [
@@ -275,7 +275,7 @@ serveIngest('generate-weekly-regime-digest', async (req) => {
         const regimeShifts = [
             {
                 title: "Fiscal Dominance Acceleration",
-                description: `The Debt/Gold ratio at ${debtGold[0]?.value.toFixed(1)} suggests the anchor is shifting toward hard assets as debt monetization becomes the primary tool for US Treasury stability.`
+                description: `The Debt/Gold ratio at ${debtGold[0]?.value != null ? debtGold[0].value.toFixed(1) : 'an unpublished ratio'} suggests the anchor is shifting toward hard assets as debt monetization becomes the primary tool for US Treasury stability.`
             },
             {
                 title: "De-Dollarization Momentum",
@@ -283,7 +283,7 @@ serveIngest('generate-weekly-regime-digest', async (req) => {
             },
             {
                 title: "Commodity Supercycle 2.0",
-                description: `Brent crude at ${fmt.usd(brent[0]?.value || 0)} is reinforcing the fiscal buffers of African oil producers like Angola and Nigeria, while placing energy-import stress on India.`
+                description: `Brent crude at ${brent[0]?.value != null ? fmt.usd(brent[0].value) : 'an unpublished price'} is reinforcing the fiscal buffers of African oil producers like Angola and Nigeria, while placing energy-import stress on India.`
             }
         ];
 
@@ -291,11 +291,11 @@ serveIngest('generate-weekly-regime-digest', async (req) => {
         const whatChanged = [
             {
                 pillar: "US Macro",
-                change: `US CPI prints at ${fmt.pct(usCpi[0]?.value || 0)} YoY, keeping the real-rate environment restrictive for emerging market capital flows.`
+                change: `US CPI prints at ${usCpi[0]?.value != null ? fmt.pct(usCpi[0].value) : 'an unpublished rate'} YoY, keeping the real-rate environment restrictive for emerging market capital flows.`
             },
             {
                 pillar: "Regional Pulses",
-                change: `India's GDP growth leads at ${fmt.pct(inGdp[0]?.value || 0)}, yet rising Brent prices threaten current account stability. In Africa, ${africaPulse?.continent_summary?.substring(0, 100) || "commodity exports remain robust"}.`
+                change: `India's GDP growth leads at ${inGdp[0]?.value != null ? fmt.pct(inGdp[0].value) : 'an unpublished rate'}, yet rising Brent prices threaten current account stability. In Africa, ${africaPulse?.continent_summary?.substring(0, 100) || 'no regional summary was published'}.`
             },
             {
                 pillar: "Regime Telemetry",
