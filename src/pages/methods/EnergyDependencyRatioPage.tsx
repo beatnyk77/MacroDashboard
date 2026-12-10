@@ -173,7 +173,7 @@ export const EnergyDependencyRatioPage: React.FC = () => {
                         India Oil Price Sensitivity Matrix
                     </Typography>
                     <Typography variant="caption" color="text.disabled" display="block" mb={3}>
-                        Every $10/bbl rise in Brent crude adds ~$15B to India's annual energy import bill
+                        Every $10/bbl rise in Brent crude adds ~$15B to India's annual energy import bill. Scenario assumptions, not observations: the rows below are modelled oil-price paths, not measured outcomes.
                     </Typography>
                     <Box sx={{ overflowX: 'auto' }}>
                         <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse' }}>

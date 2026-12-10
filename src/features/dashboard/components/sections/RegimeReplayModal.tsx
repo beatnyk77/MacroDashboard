@@ -110,7 +110,11 @@ export const RegimeReplayModal: React.FC<RegimeReplayModalProps> = ({ open, onCl
                                 Regime Replay: {regime}
                             </h2>
                             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mt-1">
-                                CROSS-ASSET CORRELATION & HISTORICAL ANALOGUES
+                                CROSS-ASSET CORRELATION &amp; HISTORICAL ANALOGUES
+                            </p>
+                            <p className="text-[11px] text-muted-foreground/80 mt-1">
+                                Static historical replay. The performance figures below are hand-compiled history for the
+                                named episodes, not live observations.
                             </p>
                         </div>
                     </div>

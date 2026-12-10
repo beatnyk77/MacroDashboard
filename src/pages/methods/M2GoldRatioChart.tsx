@@ -8,6 +8,8 @@ import { DEFAULT_CARTESIAN_GRID_PROPS, DEFAULT_XAXIS_PROPS, DEFAULT_YAXIS_PROPS,
 import { TerminalTooltipShell, TerminalTooltipLabel, TerminalTooltipRow } from '@/components/charts/TerminalChartTooltip';
 import { MacroChartContainer } from '@/components/charts/MacroChartContainer';
 
+// Static, hand-compiled historical episodes. Not an observation series: each ratio and
+// its gold price were entered by hand from annual averages, and the latest point is 2025.
 const ratioData = [
     { year: '2000', ratio: 100, label: 'Gold $279' },
     { year: '2001', ratio: 93,  label: 'Bull begins' },
