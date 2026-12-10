@@ -77,7 +77,30 @@ async function fetchLatestComposites(supabase: SupabaseClient) {
             .maybeSingle();
         if (data) results[id] = data;
     }
-    return results;
+
+    // Publish guard. A composite may only be published when its metric exists in the
+    // catalog, is active, and its latest value is recent. On 2026-12-11 all five China
+    // debt composites failed this check: the metrics are inactive and the values came
+    // from a 2031 IMF projection divided by today's central debt. The digest published
+    // them anyway, with interpretation sentences built from the numbers.
+    const { data: catalog } = await supabase
+        .from("metrics")
+        .select("id, is_active")
+        .in("id", ids);
+    const active = new Set(
+        (catalog ?? [])
+            .filter((r: { is_active: boolean }) => r.is_active)
+            .map((r: { id: string }) => r.id),
+    );
+    const MAX_AGE_DAYS = 45;
+    const publishable: Record<string, { value: number; as_of_date: string }> = {};
+    for (const [id, row] of Object.entries(results)) {
+        const ageDays = (Date.now() - Date.parse(row.as_of_date)) / 86_400_000;
+        if (active.has(id) && Number.isFinite(ageDays) && ageDays <= MAX_AGE_DAYS) {
+            publishable[id] = row;
+        }
+    }
+    return publishable;
 }
 
 function compositeStatus(id: string, value: number): "elevated" | "watch" | "stable" {
@@ -150,6 +173,22 @@ async function buildChinaDebtSection(supabase: SupabaseClient) {
             interpretation: meta.interpretation(row.value),
         };
     }).filter(Boolean);
+
+    // Nothing publishable: say so, and publish no figure at all.
+    if (compositeEntries.length === 0) {
+        return {
+            headline: "China Debt Section Withheld",
+            summary:
+                "Withheld: the China debt composites are not publishable, because their metrics are inactive or their inputs are not current. No figure is shown rather than a stale or mis-scaled one.",
+            composites: [] as typeof compositeEntries,
+            layer_snapshot: {
+                central_official_pct: centralPct,
+                consolidated_high_pct: consHigh,
+                iceberg_ratio: null,
+            },
+            watch_items: [] as string[],
+        };
+    }
 
     const elevatedCount = compositeEntries.filter((c) => c!.status === "elevated").length;
     const headline = elevatedCount >= 2

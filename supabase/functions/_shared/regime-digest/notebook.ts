@@ -278,7 +278,10 @@ export function buildMetricRow(
   prior: ValidatedObservation,
 ): MetricRow {
   const level = current.level;
-  const priorLevel = prior.level;
+  // Never compare a point with itself or with a newer one: that is how "unchanged"
+  // and +0.00% were printed for a month that moved.
+  const priorLevel =
+    current.asOf && prior.asOf && prior.asOf >= current.asOf ? null : prior.level;
   let delta: number | null = null;
   let deltaPct: number | null = null;
   if (level != null && priorLevel != null && priorLevel !== 0) {
@@ -338,8 +341,10 @@ export function rankMovers(board: MetricRow[], n = 5): { up: MetricMove[]; down:
 
 // ─── Thesis ──────────────────────────────────────────────────────────────────
 
-function dirWord(deltaPct: number | null): 'rose' | 'fell' | 'was unchanged' {
-  if (deltaPct == null || Math.abs(deltaPct) < 0.05) return 'was unchanged';
+function dirWord(deltaPct: number | null): 'rose' | 'fell' | 'was unchanged' | 'moved' {
+  // null means there is no comparable prior month, which is not a flat month.
+  if (deltaPct == null) return 'moved';
+  if (Math.abs(deltaPct) < 0.05) return 'was unchanged';
   return deltaPct > 0 ? 'rose' : 'fell';
 }
 
@@ -367,14 +372,20 @@ export function buildThesisLines(regime: NotebookRegime, board: MetricRow[]): st
 
   const dxy = byId('DXY_INDEX');
   if (dxy?.level != null) {
+    const word = dirWord(dxy.deltaPct);
     lines.push(
-      `DXY ${dirWord(dxy.deltaPct)} MoM to ${dxy.level.toFixed(2)}, a ${
-        (dxy.deltaPct ?? 0) > 0 ? 'tightening' : (dxy.deltaPct ?? 0) < 0 ? 'easing' : 'stable'
-      } USD impulse.`,
+      word === 'moved'
+        ? `DXY at ${dxy.level.toFixed(2)}; prior month unavailable, so no change is claimed.`
+        : `DXY ${word} MoM to ${dxy.level.toFixed(2)}, a ${
+            (dxy.deltaPct ?? 0) > 0 ? 'tightening' : (dxy.deltaPct ?? 0) < 0 ? 'easing' : 'stable'
+          } USD impulse.`,
     );
   }
 
   const gold = byId('GOLD_PRICE_USD');
+  if (gold?.level != null && gold.deltaPct == null) {
+    lines.push(`Gold at $${Math.round(gold.level).toLocaleString()}; prior month unavailable, so no change is claimed.`);
+  }
   if (gold?.level != null && gold.deltaPct != null) {
     lines.push(
       `Gold ${dirWord(gold.deltaPct)} MoM to $${Math.round(gold.level).toLocaleString()} (${gold.deltaPct >= 0 ? '+' : ''}${gold.deltaPct.toFixed(2)}%).`,
@@ -479,6 +490,19 @@ function pickMonthEnd(points: RawMetricPoint[], metricId: string, endDate: strin
   return eligible[0] ?? null;
 }
 
+/** Latest point with asOf <= endDate that is strictly older than beforeAsOf */
+function pickMonthEndBefore(
+  points: RawMetricPoint[],
+  metricId: string,
+  endDate: string,
+  beforeAsOf: string,
+): RawMetricPoint | null {
+  const eligible = points
+    .filter((p) => p.id === metricId && p.asOf <= endDate && p.asOf < beforeAsOf)
+    .sort((a, b) => (a.asOf < b.asOf ? 1 : -1));
+  return eligible[0] ?? null;
+}
+
 export function buildNotebookPayload(input: BuildNotebookInput): NotebookPayload {
   const end = lastDayOfMonth(input.yearMonth);
   const prevYm = prevYearMonth(input.yearMonth);
@@ -486,7 +510,14 @@ export function buildNotebookPayload(input: BuildNotebookInput): NotebookPayload
 
   const board = DIGEST_METRICS.map((def) => {
     const curPt = pickMonthEnd(input.points, def.id, end);
-    const prevPt = pickMonthEnd(input.points, def.id, prevEnd);
+    // The prior point must be strictly older than the current one. A monthly series
+    // whose newest print is dated the 1st resolves to the same row for "this month"
+    // and "last month" at month end, which made every delta 0.00% and the digest say
+    // a price "was unchanged" when it had fallen. With no strictly older point the
+    // delta stays null and the text says the prior month is unavailable.
+    const prevPt = curPt
+      ? pickMonthEndBefore(input.points, def.id, prevEnd, curPt.asOf)
+      : null;
     const cur = validateObservation(def, curPt?.value, curPt?.asOf, input.now);
     const prev = validateObservation(def, prevPt?.value, prevPt?.asOf, input.now);
     return buildMetricRow(def, cur, prev);
@@ -562,10 +593,14 @@ export function plainTextFromPayload(p: NotebookPayload): string {
     `Regime: ${p.regime.label}`,
     ...p.thesis,
     '',
-    'Biggest movers (up):',
-    ...p.movers.up.map((m) => `  ${m.name}: +${m.deltaPct.toFixed(2)}%`),
-    'Biggest movers (down):',
-    ...p.movers.down.map((m) => `  ${m.name}: ${m.deltaPct.toFixed(2)}%`),
+    ...(p.movers.up.length || p.movers.down.length
+      ? [
+          'Biggest movers (up):',
+          ...p.movers.up.map((m) => `  ${m.name}: +${m.deltaPct.toFixed(2)}%`),
+          'Biggest movers (down):',
+          ...p.movers.down.map((m) => `  ${m.name}: ${m.deltaPct.toFixed(2)}%`),
+        ]
+      : ['Biggest movers: none reported, no metric had a comparable prior month.']),
     '',
     'Framework implications:',
     ...p.positioning.map((x) => `  - ${x}`),
@@ -585,9 +620,13 @@ export function htmlFromPayload(p: NotebookPayload): string {
     `<h2>Regime ${esc(p.regime.label)}</h2>`,
     `<ul>${p.thesis.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`,
     `<h3>Biggest movers</h3>`,
-    `<ul>${[...p.movers.up, ...p.movers.down]
-      .map((m) => `<li>${esc(m.name)}: ${m.deltaPct.toFixed(2)}%</li>`)
-      .join('')}</ul>`,
+    `<ul>${
+      p.movers.up.length || p.movers.down.length
+        ? [...p.movers.up, ...p.movers.down]
+            .map((m) => `<li>${esc(m.name)}: ${m.deltaPct.toFixed(2)}%</li>`)
+            .join('')
+        : '<li>None reported: no metric had a comparable prior month.</li>'
+    }</ul>`,
     `<h3>Framework implications</h3>`,
     `<ul>${p.positioning.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`,
     `<h3>Watchlist</h3>`,
