@@ -143,18 +143,24 @@ function marketScore(points: DailySignalPoint[], index: number): ComponentScore 
   const available = fields.filter(([, value, , fresh]) => finite(value) && fresh);
   if (available.length < 3 || !available.some(([name]) => name === 'nifty_20d' || name === 'breadth_20d')) return component(null, []);
   const start = Math.max(0, index - DAILY_LOOKBACK + 1);
-  const weighted = available.reduce((sum, [name, value, weight]) => {
+  // A component whose percentile cannot be computed is dropped from the score and
+  // its weight removed, rather than substituted with the 0.5 median. Substituting
+  // a midpoint silently pulled every label toward neutral on thin samples.
+  const terms = available.flatMap(([name, value, weight]) => {
     const sample = points.slice(start, index + 1).map((point, offset) => {
       const i = start + offset;
       if (name === 'nifty_20d' || name === 'usd_inr_20d') return twentySessionReturn(points, i, name === 'nifty_20d' ? 'nifty' : 'usdInr');
       if (name === 'breadth_20d' || name === 'vix_20d') return rollingAverage(points, name === 'breadth_20d' ? 'breadth' : 'vix', 20, i);
       return name === 'rbi_liquidity_impulse' ? point.liquidity : point.credit;
     }).filter(finite);
-    const rank = winsorizedPercentile(value!, sample) ?? 0.5;
-    return sum + (name === 'vix_20d' || name === 'usd_inr_20d' ? 1 - rank : rank) * weight;
-  }, 0);
-  const weightTotal = available.reduce((sum, [, , weight]) => sum + weight, 0);
-  return component(toSignedScore(weighted / weightTotal), available.map(([name]) => name));
+    const rank = winsorizedPercentile(value!, sample);
+    if (rank == null || !Number.isFinite(rank)) return [];
+    return [{ name, weight, contribution: (name === 'vix_20d' || name === 'usd_inr_20d' ? 1 - rank : rank) * weight }];
+  });
+  const weighted = terms.reduce((sum, term) => sum + term.contribution, 0);
+  const weightTotal = terms.reduce((sum, term) => sum + term.weight, 0);
+  if (weightTotal === 0) return component(null, []);
+  return component(toSignedScore(weighted / weightTotal), terms.map((term) => term.name));
 }
 
 function flowPriceScore(points: DailySignalPoint[], index: number): ComponentScore {

@@ -377,7 +377,7 @@ export function buildThesisLines(regime: NotebookRegime, board: MetricRow[]): st
       word === 'moved'
         ? `DXY at ${dxy.level.toFixed(2)}; prior month unavailable, so no change is claimed.`
         : `DXY ${word} MoM to ${dxy.level.toFixed(2)}, a ${
-            (dxy.deltaPct ?? 0) > 0 ? 'tightening' : (dxy.deltaPct ?? 0) < 0 ? 'easing' : 'stable'
+            dxy.deltaPct! > 0 ? 'tightening' : dxy.deltaPct! < 0 ? 'easing' : 'stable'
           } USD impulse.`,
     );
   }

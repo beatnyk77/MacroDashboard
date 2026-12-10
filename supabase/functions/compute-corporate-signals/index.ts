@@ -296,7 +296,9 @@ export function computeIssuerSignals(issuerId: string, evidence: NormalizedEvide
         methodologyVersion: 'v1.0.0',
         evidenceIds: [ebit.id, interest.id],
         observedAt: latestTimestamp(ebit.observedAt, interest.observedAt),
-        calculationInputs: { ebit: ebit.value, interestExpense: interest.value, totalDebt: debt?.value ?? 0 },
+        // totalDebt is omitted when the source did not report it. Writing 0 here put a
+        // fabricated zero into the field the zombie desk sums as debt at risk.
+        calculationInputs: { ebit: ebit.value, interestExpense: interest.value, ...(debt?.value != null ? { totalDebt: debt.value } : {}) },
         availabilityStatus: 'available',
       });
     }
